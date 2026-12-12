@@ -1,0 +1,46 @@
+{
+  "name": "portfolio",
+  "private": true,
+  "license": "SEE LICENSE IN CONTENT-NOTICE.md",
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "404": "node scripts/build-404.mjs",
+    "predev": "npm run images",
+    "dev": "react-router dev",
+    "prebuild": "npm run images && npm run sitemap && npm run writing && npm run notes",
+    "build": "react-router build && node scripts/build-404.mjs && node scripts/build-pdfs.mjs",
+    "images": "node scripts/vectorize-sources.mjs && node scripts/build-images.mjs",
+    "images:vectorize": "node scripts/vectorize-sources.mjs",
+    "images:shrink": "node scripts/shrink-sources.mjs",
+    "sitemap": "node scripts/build-sitemap.mjs",
+    "writing": "node scripts/check-writing.mjs",
+    "notes": "node scripts/check-notes.mjs",
+    "lint": "oxlint",
+    "test": "node --test",
+    "preview": "vite preview --outDir build/client",
+    "pdfs": "node scripts/build-pdfs.mjs"
+  },
+  "dependencies": {
+    "framer-motion": "^13.2.0",
+    "isbot": "^5",
+    "marked": "^18.1.1",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "react-router": "^8.4.0"
+  },
+  "devDependencies": {
+    "@react-router/dev": "^8.4.0",
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
+    "autoprefixer": "^10.5.5",
+    "imagetracerjs": "^1.2.6",
+    "oxlint": "^1.79.0",
+    "playwright": "^1.64.1",
+    "postcss": "^8.5.28",
+    "sharp": "^0.35.4",
+    "tailwindcss": "^4.3.3",
+    "vite": "^8.2.2"
+  }
+}

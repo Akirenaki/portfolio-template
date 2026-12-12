@@ -1,0 +1,883 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------
+   Design tokens
+   Palette is fixed per brief. Don't add new hues without checking
+   back against these - everything else derives from these five.
+   --------------------------------------------------------------- */
+@theme {
+  --color-paper: #FAF3F7;       /* page background */
+  --color-surface: #FFFBFD;     /* card / raised surface */
+  --color-blush: #EEBCDC;       /* borders, dividers, secondary fills */
+  --color-accent: #D8579C;      /* interactive: links, buttons, active state */
+  --color-accent-deep: #B23E82; /* accent hover/active */
+  --color-ink: #221D2E;         /* body text, structural dark */
+  --color-ink-soft: #5B5468;    /* secondary text on paper */
+  --color-blue: #5F7AC5;        /* reserved: code syntax / chart accent only */
+  --color-blue-deep: #3E3A95;
+
+  --font-display: "Fraunces", "Iowan Old Style", serif;
+  --font-body: "Karla", "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  /* Anchor targets (About page section nav) land clear of the sticky navbar
+     (~4.75rem tall on mobile) instead of hidden underneath it. */
+  [id] {
+    scroll-margin-top: 5.5rem;
+  }
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  ::selection {
+    background-color: var(--color-blush);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+}
+
+/* Self-hosted Arabic face (Amiri, SIL Open Font License; licence text beside the
+   file). Used for the Arabic words in essays - see .essay-prose [lang="ar"]. It is
+   the Arabic subset only, and unicode-range means a page downloads it only when it
+   actually shows Arabic. Self-hosted rather than from Google Fonts so the PDFs made
+   at build time don't depend on whatever fonts the build machine has. */
+@font-face {
+  font-family: "Amiri";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/assets/fonts/amiri-arabic-400-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC,U+102E0-102FB,U+10E60-10E7E,U+10EC2-10EC4,U+10EFC-10EFF,U+1EE00-1EE03,U+1EE05-1EE1F,U+1EE21-1EE22,U+1EE24,U+1EE27,U+1EE29-1EE32,U+1EE34-1EE37,U+1EE39,U+1EE3B,U+1EE42,U+1EE47,U+1EE49,U+1EE4B,U+1EE4D-1EE4F,U+1EE51-1EE52,U+1EE54,U+1EE57,U+1EE59,U+1EE5B,U+1EE5D,U+1EE5F,U+1EE61-1EE62,U+1EE64,U+1EE67-1EE6A,U+1EE6C-1EE72,U+1EE74-1EE77,U+1EE79-1EE7C,U+1EE7E,U+1EE80-1EE89,U+1EE8B-1EE9B,U+1EEA1-1EEA3,U+1EEA5-1EEA9,U+1EEAB-1EEBB,U+1EEF0-1EEF1;
+}
+
+/* ---------------------------------------------------------------
+   Essay text (rendered from src/writing/academic-writing/*.md and src/writing/creative-writing/*.md - see lib/essay-text.js).
+   Tailwind's typography plugin isn't installed, so the few elements
+   an essay can contain are styled here.
+   --------------------------------------------------------------- */
+@layer components {
+  .info-tooltip {
+    position: relative;
+    display: inline-block;
+  }
+  .info-tooltip-trigger {
+    display: inline-block;
+  }
+  .info-tooltip-interactive,
+  .info-tooltip-trigger-interactive {
+    display: inline-flex;
+  }
+  .info-tooltip-content {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 20;
+    width: max-content;
+    max-width: min(22rem, calc(100vw - 2.5rem));
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--color-blush);
+    background: var(--color-ink);
+    color: var(--color-paper);
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.35;
+    text-align: left;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(0.25rem);
+    transition: opacity 150ms ease, transform 150ms ease;
+  }
+  .info-tooltip:hover .info-tooltip-content,
+  .info-tooltip:focus-within .info-tooltip-content {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+
+  /* The tooltip text is hidden, not removed: keep it out of printed pages and the generated PDFs. */
+  @media print {
+    .info-tooltip-content {
+      display: none;
+    }
+  }
+
+  .essay-prose {
+    font-size: 1.0625rem;
+    line-height: 1.8;
+    color: var(--color-ink);
+  }
+  .essay-prose > * + * {
+    margin-top: 1.15em;
+  }
+  .essay-prose h2,
+  .essay-prose h3 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    line-height: 1.3;
+    margin-top: 2.2em;
+  }
+  .essay-prose h2 {
+    font-size: 1.4rem;
+  }
+  .essay-prose h3 {
+    font-size: 1.15rem;
+  }
+  .essay-prose h2 + *,
+  .essay-prose h3 + * {
+    margin-top: 0.6em;
+  }
+  .essay-prose a {
+    color: var(--color-accent-deep);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    overflow-wrap: anywhere; /* long DOI/URL lines must not push a phone sideways */
+  }
+  .essay-prose a:hover {
+    text-decoration-thickness: 2px;
+  }
+  .essay-prose strong {
+    font-weight: 600;
+  }
+  .essay-prose ol,
+  .essay-prose ul {
+    padding-left: 1.5em;
+  }
+  .essay-prose ol {
+    list-style: decimal;
+  }
+  .essay-prose ul {
+    list-style: disc;
+  }
+  .essay-prose li + li {
+    margin-top: 0.4em;
+  }
+  /* Arabic has no italics: keep it upright, on a right-to-left run, in a face
+     that carries the diacritics. System fonts only; add a web font later if wanted. */
+  .essay-prose [lang="ar"] {
+    font-style: normal;
+    unicode-bidi: isolate;
+    font-family: "Amiri", "Geeza Pro", "Noto Naskh Arabic", "Segoe UI", serif;
+    font-size: 1.15em;
+  }
+
+  /* -------------------------------------------------------------
+     Picture frame (src/components/PictureFrame.jsx), used for the
+     education crests on the About page.
+     The proportions come from the old 240-unit SVG frame, so the
+     look is unchanged. One unit is 1/240 of the frame's width,
+     written in container-query units (cqw), so the whole frame
+     scales with the width the caller gives it. To restyle it, change
+     the colours and unit counts here; nothing else needs to move.
+       16 units  moulding (four bevelled sides)
+        2 units  blush ring
+      1.6 units  mat bevel
+      7.4 units  mat
+      186 units  image            (16 + 2 + 1.6 + 7.4 = 27 a side)
+     ------------------------------------------------------------- */
+  .picture-frame {
+    --u: calc(100cqw / 240);
+    /* The four faces of the moulding are lit from the top left. */
+    --frame-top: #4a4163;
+    --frame-left: #352e49;
+    --frame-right: #16121f;
+    --frame-bottom: #0f0c16;
+    --frame-edge: rgb(107 97 136 / 0.55); /* hairline highlight on the outer top and left */
+    --frame-ring: var(--color-blush, #eebcdc);
+    --mat: #f7e8f0;
+    --mat-light: #ffffff;
+    --mat-shade: #ddb9cf;
+    position: relative;
+    container-type: inline-size;
+  }
+  /* The hairline sits on the wrapper rather than the moulding, so it always
+     follows the frame's real outer edge. Browsers round border widths down to
+     whole device pixels, and anything sized from the same units can overshoot. */
+  .picture-frame::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 1px 1px 0 var(--frame-edge);
+    pointer-events: none;
+  }
+
+  /* Borders with four different colours meet in mitred corners, which is
+     exactly how a real moulding looks, so no extra markup is needed. */
+  .picture-frame__moulding {
+    padding: calc(2 * var(--u)); /* shows the ring colour below */
+    border: calc(16 * var(--u)) solid;
+    border-color: var(--frame-top) var(--frame-right) var(--frame-bottom) var(--frame-left);
+    background: var(--frame-ring);
+  }
+
+  .picture-frame__mat {
+    position: relative;
+    padding: calc(7.4 * var(--u));
+    border: calc(1.6 * var(--u)) solid;
+    border-color: var(--mat-light) var(--mat-shade) var(--mat-shade) var(--mat-light);
+    background: var(--mat);
+  }
+  /* A soft shadow on the image's top and left edges, as if it sat just below the mat. */
+  .picture-frame__mat::after {
+    content: "";
+    position: absolute;
+    inset: calc(6.8 * var(--u)) calc(7.4 * var(--u)) calc(7.4 * var(--u)) calc(6.8 * var(--u));
+    box-shadow: inset calc(1.2 * var(--u)) calc(1.2 * var(--u)) 0 rgb(0 0 0 / 0.28);
+    pointer-events: none;
+  }
+  .picture-frame picture {
+    display: block;
+  }
+}
+
+/* Printing an essay (Ctrl+P, and scripts/build-pdfs.mjs, which prints the entry
+   page to make each essay's PDF). The site chrome and the extra sections are
+   hidden with print: classes in the components; this sets the text itself. */
+@media print {
+  .essay-prose {
+    font-family: var(--font-display);
+    font-size: 10.5pt;
+    line-height: 1.55;
+    color: #000;
+  }
+  .essay-prose > * + * {
+    margin-top: 0.9em;
+  }
+  .essay-prose h2 {
+    font-size: 13pt;
+    margin-top: 1.8em;
+    break-after: avoid;
+  }
+  .essay-prose h3 {
+    font-size: 11.5pt;
+    break-after: avoid;
+  }
+  .essay-prose p {
+    orphans: 3;
+    widows: 3;
+  }
+  .essay-prose li {
+    break-inside: avoid;
+  }
+  .essay-prose a {
+    color: inherit;
+  }
+}
+
+/* Quiets clashing colour in project thumbnails - see ProjectMedia.jsx. */
+.thumb-tone {
+  filter: saturate(0.75);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------------------------------------------------------------
+   Heimarmene - the floating guide (src/components/companion/).
+   The mascot is the Project Cherenkov Neutrino with its colours inverted:
+   there a blue spark and blue lattice sat inside a pink ring; here the spark
+   and lattice are pink and the shock ring is blue. Every colour comes from
+   the site palette above, so changing the palette changes Heimarmene too. The
+   hex fallbacks matter: Tailwind only writes out the theme colours a class
+   actually uses, and --color-blue is not used by any class.
+   Heimarmene sits on its own dark plate (ink), so the colours are soft and
+   nothing flashes. Measured on the plate: lattice edges ~9:1, nodes ~13:1,
+   pink core ~4.5:1, blue ring ~4:1 (WCAG 1.4.11 asks for 3:1); the plate
+   itself is ~15:1 against the page. Fastest motion is a <1 Hz node shimmer.
+   --------------------------------------------------------------- */
+:root {
+  --mf-plate-a: color-mix(in oklab, var(--color-ink, #221D2E) 84%, var(--color-accent, #D8579C));
+  --mf-plate-b: var(--color-ink, #221D2E);
+  --mf-rim: var(--color-accent, #D8579C);
+  --mf-core: var(--color-accent, #D8579C);
+  --mf-core-hi: color-mix(in oklab, var(--color-blush, #EEBCDC) 70%, var(--color-paper, #FAF3F7));
+  --mf-edge: color-mix(in oklab, var(--color-blush, #EEBCDC) 78%, var(--color-accent, #D8579C));
+  --mf-node: color-mix(in oklab, var(--color-blush, #EEBCDC) 40%, var(--color-paper, #FAF3F7));
+  --mf-accent: var(--color-accent, #D8579C); /* outer glow of the halo */
+  --mf-ring: var(--color-blue, #5F7AC5);
+  --mf-ring-hi: color-mix(in oklab, var(--color-blue, #5F7AC5) 55%, var(--color-paper, #FAF3F7));
+}
+
+.mf-root {
+  display: block;
+}
+
+.mf-float {
+  animation: mf-float 6s ease-in-out infinite;
+}
+.mf-root[data-mood="thinking"] .mf-float {
+  animation-duration: 3s;
+}
+@keyframes mf-float {
+  0%, 100% { transform: translateY(1.6px); }
+  50% { transform: translateY(-2px); }
+}
+
+.mf-halo,
+.mf-core {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mf-pulse 5s ease-in-out infinite;
+}
+.mf-root[data-mood="thinking"] .mf-halo,
+.mf-root[data-mood="thinking"] .mf-core {
+  animation-duration: 1.8s;
+}
+@keyframes mf-pulse {
+  0%, 100% { transform: scale(0.95); opacity: 0.82; }
+  50% { transform: scale(1.05); opacity: 1; }
+}
+
+/* A highlight travelling around the shock boundary. */
+.mf-comet {
+  animation: mf-orbit 9s linear infinite;
+}
+.mf-root[data-mood="thinking"] .mf-comet {
+  animation-duration: 2.2s;
+}
+@keyframes mf-orbit {
+  to { stroke-dashoffset: -100; }
+}
+
+/* Streaming trails: only visible while thinking. */
+.mf-trails {
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.mf-root[data-mood="thinking"] .mf-trails {
+  opacity: 0.65;
+}
+.mf-trail {
+  animation: mf-orbit 2.6s linear infinite;
+}
+.mf-trail-b { animation-duration: 3.1s; animation-delay: -0.8s; }
+.mf-trail-c { animation-duration: 3.7s; animation-delay: -1.6s; }
+
+.mf-sparkle {
+  animation: mf-twinkle 3.6s ease-in-out infinite;
+}
+.mf-sparkle:nth-child(2) { animation-delay: -0.9s; }
+.mf-sparkle:nth-child(3) { animation-delay: -1.8s; }
+.mf-sparkle:nth-child(4) { animation-delay: -2.7s; }
+.mf-root[data-mood="thinking"] .mf-sparkle {
+  animation-duration: 1.8s;
+}
+@keyframes mf-twinkle {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.85; }
+}
+
+/* Flat fallback: the lattice is a static projection turned in the plane by
+   CSS alone, so no script runs per frame. Idle rests, then turns once. */
+.mf-lattice-flat {
+  transform-box: view-box;
+  transform-origin: 60px 60px;
+  animation: mf-flat-idle 18s ease-in-out infinite;
+}
+.mf-root[data-mood="thinking"] .mf-lattice-flat {
+  animation: mf-flat-think 2.8s linear infinite;
+}
+@keyframes mf-flat-idle {
+  0%, 62% { transform: rotate(0deg); }
+  78%, 100% { transform: rotate(360deg); }
+}
+@keyframes mf-flat-think {
+  to { transform: rotate(360deg); }
+}
+.mf-root[data-mood="thinking"] .mf-lattice-flat .mf-node {
+  animation: mf-shimmer 1.3s ease-in-out infinite;
+}
+.mf-root[data-mood="curious"] .mf-halo,
+.mf-root[data-mood="curious"] .mf-core {
+  animation-duration: 2.6s;
+}
+.mf-root[data-mood="curious"] .mf-comet {
+  animation-duration: 4.5s;
+}
+@keyframes mf-shimmer {
+  0%, 100% { opacity: 0.8; }
+  50% { opacity: 1; }
+}
+
+/* Dock: the draggable wrapper around the mascot. */
+.heimarmene-dock {
+  position: fixed;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* Roaming is driven from JS (useCompanionWander): random waypoints, curved
+   routes and pauses, not a fixed keyframe loop. */
+.companion-cosmos-trail { position: fixed; inset: 0; z-index: 59; width: 100vw; height: 100vh; overflow: visible; pointer-events: none; }
+.companion-cosmos-star { fill: var(--mf-ring-hi); filter: drop-shadow(0 0 3px var(--mf-ring)); }
+.companion-cosmos-lattice { fill: none; stroke: var(--mf-edge); stroke-width: 0.8; filter: drop-shadow(0 0 2px var(--mf-accent)); }
+.heimarmene-dock[data-dragging="true"] {
+  cursor: grabbing;
+  animation: none;
+  transform: none;
+}
+.heimarmene-dock[data-dragging="true"] .heimarmene-plate {
+  transform: scale(1.06);
+}
+.heimarmene-plate {
+  transition: transform 0.15s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mf-root *,
+  .heimarmene-plate {
+    animation: none !important;
+    transition: none !important;
+  }
+  .heimarmene-dock[data-ambient="true"] { animation: none !important; }
+}
+
+/* Focus ring for the mascot and the footer button: sits on the pale page, so
+   it uses the deeper accent (about 5:1 on paper). */
+.heimarmene-focus:focus-visible {
+  outline: 2px solid var(--color-accent-deep, #B23E82);
+  outline-offset: 3px;
+  border-radius: 9999px;
+}
+
+.companion-answer > * + * { margin-top: 0.65em; }
+.companion-answer ul,
+.companion-answer ol { padding-left: 1.4em; }
+.companion-answer ul { list-style: disc; }
+.companion-answer ol { list-style: decimal; }
+.companion-answer li + li { margin-top: 0.25em; }
+.companion-answer blockquote {
+  border-left: 2px solid var(--color-blush);
+  padding-left: 0.75em;
+  color: var(--color-ink-soft);
+}
+.companion-answer a {
+  color: var(--color-accent-deep);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+.companion-answer a:hover { text-decoration-thickness: 2px; }
+.companion-answer code {
+  border-radius: 0.2em;
+  background: color-mix(in oklab, var(--color-blush) 35%, transparent);
+  padding: 0.05em 0.25em;
+  font-family: var(--font-mono);
+}
+
+/* ---------------------------------------------------------------
+   Ripples of Past Reverie - the gated section at the foot of Heimarmene's
+   Questions tab (src/components/companion/PastReverie.jsx). Everything is
+   scoped under .past-reverie, so the public FAQ above the divider is untouched.
+
+   Locked: two decorative layers of blocks cover nearly the whole section, one
+   behind the text and one over it. The blocks only jump sideways (and dip a
+   little in opacity) a few times per cycle, staggered, never all at once, so
+   nothing flashes more than about three times a second. Both layers are
+   aria-hidden with pointer-events: none, and they thin out while the section
+   has focus so the form is easy to find and read. Colours come from the site
+   palette (hex fallbacks, as above, because Tailwind only emits theme
+   variables that a class uses).
+   Reduced motion: no animation at all - a static corrupted mask, and an
+   immediate reveal on success.
+   --------------------------------------------------------------- */
+.past-reverie {
+  --pr-ink: var(--color-ink, #221D2E);
+  --pr-accent: var(--color-accent, #D8579C);
+  --pr-deep: var(--color-accent-deep, #B23E82);
+  --pr-blush: var(--color-blush, #EEBCDC);
+  --pr-blue: var(--color-blue-deep, #3E3A95);
+  --pr-unlock: 1400ms; /* keep in step with UNLOCK_MS in PastReverie.jsx */
+  --pr-amp: 1;
+}
+
+.past-reverie[data-state="verifying"] { --pr-amp: 2.4; }
+
+/* The divider between the public FAQ and the collection. */
+.past-reverie .pr-seam {
+  position: relative;
+  height: 2px;
+  margin: 0 0 1rem;
+  border: 0;
+  background: var(--pr-deep);
+}
+.past-reverie .pr-seam::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 14%;
+  width: 22%;
+  height: 10px;
+  background: var(--pr-accent);
+  opacity: 0;
+  pointer-events: none;
+  animation: pr-seam 7s steps(1, end) infinite;
+}
+.past-reverie:not([data-state="open"]) .pr-seam::after {
+  opacity: 0.8;
+  animation-duration: 3.6s;
+}
+
+.past-reverie .pr-body {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+}
+.past-reverie:not([data-state="open"]) .pr-body {
+  min-height: 15rem;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 3px, color-mix(in oklab, var(--pr-ink) 14%, transparent) 3px 4px),
+    var(--color-surface, #FFFBFD);
+}
+.past-reverie .pr-content {
+  position: relative;
+  z-index: 2;
+}
+
+.past-reverie .pr-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+.past-reverie .pr-layer--under { z-index: 1; }
+.past-reverie .pr-layer--over { z-index: 3; }
+.past-reverie:focus-within .pr-layer--under { opacity: 0.4; }
+.past-reverie:focus-within .pr-layer--over { opacity: 0.2; }
+
+.past-reverie .pr-frag {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  background: var(--tone);
+  opacity: var(--o);
+  animation: pr-jitter var(--dur) steps(1, end) var(--delay) infinite;
+}
+.past-reverie[data-state="verifying"] .pr-frag {
+  animation-duration: calc(var(--dur) * 0.4);
+}
+.past-reverie[data-state="unlocking"] .pr-frag {
+  animation: pr-surge var(--pr-unlock) ease-in-out 0s 1 forwards;
+}
+.pr-tone-ink { --tone: var(--pr-ink); }
+.pr-tone-accent { --tone: var(--pr-accent); }
+.pr-tone-deep { --tone: var(--pr-deep); }
+.pr-tone-blush { --tone: var(--pr-blush); }
+.pr-tone-blue { --tone: var(--pr-blue); }
+
+/* The heading: two offset, clipped copies. Static slivers by default (so the
+   reduced-motion look is a fixed tear); animated while locked; a rare, brief
+   twitch once open. The copies are hidden from assistive technology. */
+.past-reverie .pr-title {
+  position: relative;
+  outline: none;
+}
+.past-reverie .pr-title::before,
+.past-reverie .pr-title::after {
+  content: attr(data-text);
+  content: attr(data-text) / "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.past-reverie .pr-title::before {
+  color: var(--pr-deep);
+  transform: translateX(4px);
+  clip-path: inset(18% 0 58% 0);
+}
+.past-reverie .pr-title::after {
+  color: var(--pr-blue);
+  transform: translateX(-4px);
+  clip-path: inset(62% 0 10% 0);
+}
+.past-reverie:not([data-state="open"]) .pr-title::before { animation: pr-slice-a 3.1s steps(1, end) infinite; }
+.past-reverie:not([data-state="open"]) .pr-title::after { animation: pr-slice-b 4.3s steps(1, end) infinite; }
+.past-reverie[data-state="open"] .pr-title::before,
+.past-reverie[data-state="open"] .pr-title::after {
+  opacity: 0;
+  animation: pr-twitch 9s steps(1, end) infinite;
+}
+.past-reverie[data-state="open"] .pr-title::after { animation-delay: -4s; }
+
+/* Ripples read like the public questions, with a marked left edge. */
+.past-reverie .pr-ripple {
+  border-left-width: 3px;
+  border-left-color: var(--pr-deep);
+}
+
+@keyframes pr-jitter {
+  0%   { transform: translate3d(0, 0, 0); opacity: var(--o); }
+  14%  { transform: translate3d(calc(var(--dx) * var(--pr-amp)), 0, 0); }
+  17%  { transform: translate3d(calc(var(--dx) * var(--pr-amp) * -0.6), 0, 0); opacity: calc(var(--o) * 0.65); }
+  21%  { transform: translate3d(0, 0, 0); opacity: var(--o); }
+  58%  { transform: translate3d(calc(var(--dx) * var(--pr-amp) * 0.4), 0, 0); }
+  61%  { transform: translate3d(0, 0, 0); }
+}
+@keyframes pr-surge {
+  0%   { transform: translate3d(0, 0, 0); opacity: var(--o); }
+  30%  { transform: translate3d(calc(var(--dx) * 3), 0, 0) scaleY(1.2); opacity: 1; }
+  55%  { transform: translate3d(calc(var(--dx) * -2), 0, 0) scaleY(0.9); opacity: 0.9; }
+  100% { transform: translate3d(calc(var(--dx) * 8), 0, 0); opacity: 0; }
+}
+@keyframes pr-slice-a {
+  0%   { clip-path: inset(18% 0 58% 0); opacity: 0.9; }
+  23%  { clip-path: inset(44% 0 30% 0); }
+  47%  { clip-path: inset(0 0 82% 0); opacity: 0.6; }
+  71%  { clip-path: inset(70% 0 6% 0); opacity: 0.9; }
+}
+@keyframes pr-slice-b {
+  0%   { clip-path: inset(62% 0 10% 0); opacity: 0.9; }
+  31%  { clip-path: inset(8% 0 72% 0); opacity: 0.6; }
+  58%  { clip-path: inset(36% 0 40% 0); opacity: 0.9; }
+  83%  { clip-path: inset(80% 0 0 0); }
+}
+@keyframes pr-twitch {
+  0%, 96%, 100% { opacity: 0; }
+  97% { opacity: 0.7; clip-path: inset(30% 0 45% 0); }
+  98.5% { opacity: 0.7; clip-path: inset(60% 0 15% 0); }
+}
+@keyframes pr-seam {
+  0%, 92%, 100% { transform: translateX(0); width: 22%; }
+  93% { transform: translateX(120%); width: 30%; }
+  96% { transform: translateX(-40%); width: 14%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .past-reverie *,
+  .past-reverie *::before,
+  .past-reverie *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .past-reverie[data-state="unlocking"] .pr-layer { opacity: 0; }
+  .past-reverie[data-state="open"] .pr-seam::after { opacity: 0; }
+}
+
+/* ---------------------------------------------------------------
+   Corrupted error screen - the 404 page and the fallback for any other error
+   (src/components/CorruptedScreen.jsx, words in src/data/error-screen.js).
+   Everything is scoped under .corrupt.
+
+   Same family of effect as Ripples of Past Reverie (jumping blocks, a heading
+   split into offset slices, scanlines) with a different palette: a dark field
+   instead of a pale card, so the screen reads as the site going dark rather
+   than as another locked section. The hues are the site's own pink and blue
+   moved to the dark end, plus one lighter blue for the slices. Retune the
+   screen by editing the six variables below.
+
+   The text sits on an opaque panel and no block is ever placed over it. Blocks
+   only jump sideways (and dip a little in opacity), staggered, so nothing
+   flashes more than about three times a second. The layer is aria-hidden with
+   pointer-events: none. Reduced motion: no animation, a still corrupted mask.
+   --------------------------------------------------------------- */
+.corrupt {
+  --cx-void: #171221;     /* the field; darker than --color-ink */
+  --cx-panel: #221D2E;    /* the text panel (= --color-ink), opaque */
+  --cx-text: #FAF3F7;     /* = --color-paper; 14:1 on the panel */
+  --cx-text-soft: #CFC6DC; /* secondary text; 9:1 on the panel */
+  --cx-pink: #D8579C;     /* = --color-accent */
+  --cx-blush: #EEBCDC;    /* = --color-blush */
+  --cx-blue: #5F7AC5;     /* = --color-blue */
+  --cx-indigo: #3E3A95;   /* = --color-blue-deep */
+  --cx-slice: #9FB4F2;    /* the cold slice in the big code; not used for text */
+  --cx-amp: 1;
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  min-height: min(34rem, calc(100svh - 12rem));
+  padding: clamp(2.5rem, 9vw, 5rem) clamp(1rem, 5vw, 3rem);
+  border-radius: 1rem;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 3px, rgb(250 243 247 / 0.05) 3px 4px),
+    var(--cx-void);
+}
+.corrupt[data-settling] { --cx-amp: 2.6; }
+
+.corrupt .cx-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.corrupt .cx-frag {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  background: var(--tone);
+  opacity: var(--o);
+  animation: cx-jitter var(--dur) steps(1, end) var(--delay) infinite;
+}
+.corrupt[data-settling] .cx-frag { animation-duration: calc(var(--dur) * 0.4); }
+.cx-tone-pink { --tone: var(--cx-pink); }
+.cx-tone-blush { --tone: var(--cx-blush); }
+.cx-tone-blue { --tone: var(--cx-blue); }
+.cx-tone-indigo { --tone: var(--cx-indigo); }
+
+.corrupt .cx-panel {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 34rem;
+  padding: clamp(1.5rem, 5vw, 2.25rem);
+  border: 1px solid rgb(238 188 220 / 0.35);
+  border-radius: 0.75rem;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 3px, rgb(250 243 247 / 0.04) 3px 4px),
+    var(--cx-panel);
+  color: var(--cx-text);
+}
+
+/* The big code: two offset, clipped copies, like the Past Reverie heading. The
+   copies are decorative and hidden from assistive technology. */
+.corrupt .cx-code {
+  position: relative;
+  margin: 0 0 0.25rem;
+  font-size: clamp(4.5rem, 22vw, 8rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--cx-text);
+}
+.corrupt .cx-code::before,
+.corrupt .cx-code::after {
+  content: attr(data-text);
+  content: attr(data-text) / "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.corrupt .cx-code::before {
+  color: var(--cx-pink);
+  transform: translateX(calc(6px * var(--cx-amp)));
+  clip-path: inset(16% 0 56% 0);
+  animation: cx-slice-a 3.3s steps(1, end) infinite;
+}
+.corrupt .cx-code::after {
+  color: var(--cx-slice);
+  transform: translateX(calc(-6px * var(--cx-amp)));
+  clip-path: inset(60% 0 8% 0);
+  animation: cx-slice-b 4.1s steps(1, end) infinite;
+}
+
+.corrupt .cx-heading {
+  margin: 0;
+  font-size: clamp(1.35rem, 4.6vw, 1.75rem);
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--cx-text);
+}
+.corrupt .cx-body {
+  margin: 0.75rem 0 0;
+  max-width: 62ch;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--cx-text-soft);
+}
+
+/* The customisable line (data/error-screen.js). A fixed minimum height, so the
+   buttons do not jump when it appears after load or when it is swapped. */
+.corrupt .cx-flavour {
+  margin: 1.25rem 0 0;
+  min-height: 4.5em;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--cx-pink);
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: var(--cx-blush);
+  overflow-wrap: anywhere;
+}
+
+.corrupt .cx-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+.corrupt .cx-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+.corrupt .cx-button--primary {
+  background: var(--cx-text);
+  color: #221D2E;
+}
+.corrupt .cx-button--primary:hover { background: var(--cx-blush); }
+.corrupt .cx-button--ghost {
+  background: transparent;
+  border-color: rgb(238 188 220 / 0.55);
+  color: var(--cx-text);
+}
+.corrupt .cx-button--ghost:hover { background: rgb(238 188 220 / 0.14); }
+.corrupt .cx-button:focus-visible {
+  outline: 2px solid var(--cx-blush);
+  outline-offset: 3px;
+}
+
+@keyframes cx-jitter {
+  0%   { transform: translate3d(0, 0, 0); opacity: var(--o); }
+  14%  { transform: translate3d(calc(var(--dx) * var(--cx-amp)), 0, 0); }
+  17%  { transform: translate3d(calc(var(--dx) * var(--cx-amp) * -0.6), 0, 0); opacity: calc(var(--o) * 0.6); }
+  21%  { transform: translate3d(0, 0, 0); opacity: var(--o); }
+  58%  { transform: translate3d(calc(var(--dx) * var(--cx-amp) * 0.4), 0, 0); }
+  61%  { transform: translate3d(0, 0, 0); }
+}
+@keyframes cx-slice-a {
+  0%   { clip-path: inset(16% 0 56% 0); opacity: 0.95; }
+  21%  { clip-path: inset(42% 0 30% 0); }
+  46%  { clip-path: inset(0 0 80% 0); opacity: 0.6; }
+  73%  { clip-path: inset(68% 0 4% 0); opacity: 0.95; }
+}
+@keyframes cx-slice-b {
+  0%   { clip-path: inset(60% 0 8% 0); opacity: 0.95; }
+  29%  { clip-path: inset(6% 0 74% 0); opacity: 0.6; }
+  57%  { clip-path: inset(34% 0 40% 0); opacity: 0.95; }
+  84%  { clip-path: inset(82% 0 0 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .corrupt *,
+  .corrupt *::before,
+  .corrupt *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
