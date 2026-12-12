@@ -5,6 +5,8 @@ import { ProjectMedia } from "../components/ProjectMedia";
 import { TechStack } from "../components/TechStack";
 import { ScaleBadge } from "../components/ScaleBadge";
 import { ContentGate } from "../components/ContentGate";
+import { LinkedText } from "../components/LinkedText";
+import { stripLinks } from "../lib/linked-text";
 import { useGlobalLocks } from "../components/useGlobalLocks";
 import { isContentOpen } from "../lib/content-locks";
 import { buildMeta, breadcrumbJsonLd, pageUrl, SITE_URL } from "../lib/seo";
@@ -20,7 +22,7 @@ export function meta({ params }) {
   return project
     ? buildMeta({
         title: project.title,
-        description: project.summary,
+        description: stripLinks(project.summary),
         path: `/work/${project.slug}`,
         jsonLd: [
           breadcrumbJsonLd([
@@ -74,7 +76,7 @@ export function ProjectCaseStudy() {
 
         {project.highlight && <p className="mt-4 font-medium text-accent-deep">{project.highlight}</p>}
 
-        <p className="mt-5 text-lg leading-relaxed text-ink-soft">{project.summary}</p>
+        <p className="mt-5 text-lg leading-relaxed text-ink-soft"><LinkedText text={project.summary} /></p>
 
         <p className="mt-3 text-sm italic text-ink-soft">
           {project.scaleNote ?? SCALES[project.scale]?.description}
@@ -148,7 +150,7 @@ export function ProjectCaseStudy() {
           {project.caseStudy.map((block) => (
             <div key={block.heading}>
               <h2 className="font-display text-xl font-medium text-ink">{block.heading}</h2>
-              <p className="mt-2 leading-relaxed text-ink-soft">{block.text}</p>
+              <p className="mt-2 leading-relaxed text-ink-soft"><LinkedText text={block.text} /></p>
             </div>
           ))}
         </div>

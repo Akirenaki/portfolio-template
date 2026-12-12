@@ -3,6 +3,7 @@ import { ProjectMedia } from "./ProjectMedia";
 import { TechStack } from "./TechStack";
 import { ScaleBadge } from "./ScaleBadge";
 import { ContentGate } from "./ContentGate";
+import { LinkedText } from "./LinkedText";
 
 // size="lg" is used for exactly one featured slot per row so the grid reads
 // as curated rather than a uniform card kit - see Home.jsx / Work.jsx.
@@ -43,7 +44,7 @@ export function ProjectCard({ project, size = "md" }) {
 
         {project.highlight && <p className="text-sm font-medium text-accent-deep">{project.highlight}</p>}
 
-        <p className="text-sm leading-relaxed text-ink-soft">{project.summary}</p>
+        <p className="text-sm leading-relaxed text-ink-soft"><LinkedText text={project.summary} /></p>
 
         <div className="mt-1">
           <TechStack visible={project.stack.visible} hidden={project.stack.hidden} />

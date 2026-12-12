@@ -6,6 +6,7 @@ import { PlaceholderImage } from "../components/PlaceholderMedia";
 import { PictureFrame } from "../components/PictureFrame";
 import { InfoTooltip } from "../components/InfoTooltip";
 import { ContentGate } from "../components/ContentGate";
+import { LinkedText } from "../components/LinkedText";
 import { useGlobalLocks } from "../components/useGlobalLocks";
 import { buildMeta } from "../lib/seo";
 
@@ -72,7 +73,7 @@ export function About() {
         <div className="mt-8 flex flex-col gap-4">
           {profile.bioParagraphs.map((para, i) => (
             <p key={i} className="leading-relaxed text-ink-soft">
-              {para}
+              <LinkedText text={para} />
             </p>
           ))}
         </div>

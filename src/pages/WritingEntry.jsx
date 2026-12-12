@@ -15,6 +15,8 @@ import { DocumentBody } from "../components/DocumentBody";
 import { essayHtml } from "../lib/essay-text";
 import { articleJsonLd, breadcrumbJsonLd, pageUrl, SITE_NAME, SITE_URL, buildMeta } from "../lib/seo";
 import { ContentGate } from "../components/ContentGate";
+import { LinkedText } from "../components/LinkedText";
+import { stripLinks } from "../lib/linked-text";
 import { useGlobalLocks } from "../components/useGlobalLocks";
 import { isContentOpen } from "../lib/content-locks";
 
@@ -27,12 +29,12 @@ export function meta({ params }) {
   if (!entry) return buildMeta({ path });
   return buildMeta({
     title: entry.title,
-    description: entry.summary,
+    description: stripLinks(entry.summary),
     path,
     jsonLd: [
       articleJsonLd({
         headline: entry.title,
-        description: entry.summary,
+        description: stripLinks(entry.summary),
         path,
         inLanguage: LANGUAGE_CODES[entry.language],
         wordCount: entry.wordCount,
@@ -110,7 +112,7 @@ export function WritingEntry() {
 
         <h1 className="mt-2 font-display text-4xl font-medium leading-[1.15] text-ink md:text-[44px] print:mt-0 print:text-[22pt]!">{entry.title}</h1>
         {entry.highlight && <p className="mt-4 font-medium text-accent-deep print:hidden">{entry.highlight}</p>}
-        <p className="mt-5 text-lg leading-relaxed text-ink-soft print:hidden">{entry.summary}</p>
+        <p className="mt-5 text-lg leading-relaxed text-ink-soft print:hidden"><LinkedText text={entry.summary} /></p>
 
         {tagRows.length > 0 && (
           <div className="mt-6 flex flex-col gap-2.5 print:hidden" role="group" aria-label="Tags">

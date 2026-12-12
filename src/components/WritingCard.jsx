@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { SECTIONS, entryMeta } from "../data/writing";
 import { ContentGate } from "./ContentGate";
+import { LinkedText } from "./LinkedText";
 
 // Two shapes of the same entry.
 //   variant="row"   the /writing index: flat, divided by rules, summary in full
@@ -30,7 +31,7 @@ export function WritingCard({ entry, variant = "row", size = "md" }) {
           </h3>
           {entry.highlight && <p className="text-sm font-medium text-accent-deep">{entry.highlight}</p>}
           <p className={`mt-3 text-sm leading-relaxed text-ink-soft ${isLarge ? "md:max-w-3xl" : "line-clamp-5"}`}>
-            {entry.summary}
+            <LinkedText text={entry.summary} />
           </p>
           <Link to={to} className="mt-auto pt-4 text-sm text-accent-deep hover:underline">
             Read the piece →
@@ -50,7 +51,7 @@ export function WritingCard({ entry, variant = "row", size = "md" }) {
           </Link>
         </h3>
         {entry.highlight && <p className="mt-2 text-sm font-medium text-accent-deep">{entry.highlight}</p>}
-        <p className="mt-2 max-w-[680px] leading-relaxed text-ink-soft">{entry.summary}</p>
+        <p className="mt-2 max-w-[680px] leading-relaxed text-ink-soft"><LinkedText text={entry.summary} /></p>
         <Link to={to} className="mt-3 inline-block text-accent-deep hover:underline">
           Read the piece →
         </Link>
