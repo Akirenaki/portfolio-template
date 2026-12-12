@@ -4,6 +4,11 @@ A statically generated React portfolio and publishing site: home, about, work
 (projects with filters and case studies), writing (essays, stories and notes
 with generated PDFs), contact, and a print-ready CV. It deploys to GitHub Pages.
 
+<!-- attribution:start -->
+This repository is generated from Renee Astraea (Raden Bagus Narendra Tsaqiif Aryasuta Maldini)'s portfolio website: https://akirenaki.github.io/
+The source code of the original portfolio is available at https://github.com/Akirenaki/Akirenaki.github.io/
+<!-- attribution:end -->
+
 Everything you see is **placeholder content**. Replace it with your own before
 you publish.
 
