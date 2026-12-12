@@ -60,7 +60,7 @@ export function ProjectCard({ project, size = "md" }) {
           )}
           {project.links.repo && (
             <a href={project.links.repo} target="_blank" rel="noreferrer" className="text-ink-soft hover:text-ink">
-              Repository
+              Source Code
             </a>
           )}
           {project.links.presentation && (

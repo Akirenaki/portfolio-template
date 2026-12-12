@@ -5,8 +5,10 @@ import { fileURLToPath } from 'node:url'
 import { reactRouter } from '@react-router/dev/vite'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
+import { getGitHubPagesBase } from './scripts/github-pages-base.js'
 
 const BUILD_CLIENT_DIR = fileURLToPath(new URL('./build/client/', import.meta.url))
+const siteBase = getGitHubPagesBase(process.env.GITHUB_REPOSITORY)
 
 const getBuildDate = () => {
   try {
@@ -46,15 +48,15 @@ const serveGeneratedWritingPdfs = {
 // /work/assets/... instead of /assets/...). An absolute base always
 // resolves the same way regardless of route depth.
 //
-// It's just '/' - not '/Portfolio/' - because this deploys as a GitHub
-// Pages User Site (USERNAME.github.io) rather than a Project Site. This
-// MUST match `basename` in react-router.config.js.
+// GitHub Actions provides GITHUB_REPOSITORY. User-site repositories use '/';
+// project sites use '/<repo>/' so their assets load beneath the Pages URL.
+// Local development defaults to '/'.
 //
 // reactRouter() replaces the plain @vitejs/plugin-react we used to list
 // here - it owns the JSX/React transform itself, plus routing, typegen,
 // and the prerender build pass driven by react-router.config.js.
 export default defineConfig({
-  base: '/',
+  base: `${siteBase}/`,
   plugins: [serveGeneratedWritingPdfs, reactRouter(), tailwindcss()],
   define: {
     __BUILD_DATE__: JSON.stringify(getBuildDate()),

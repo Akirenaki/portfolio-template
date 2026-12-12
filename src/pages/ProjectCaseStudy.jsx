@@ -102,7 +102,7 @@ export function ProjectCaseStudy() {
               rel="noreferrer"
               className="rounded-full border border-ink/20 px-5 py-2 font-medium text-ink transition-colors hover:border-accent-deep hover:text-accent-deep"
             >
-              Repository
+              Source Code
             </a>
           )}
           {project.links.presentation && (

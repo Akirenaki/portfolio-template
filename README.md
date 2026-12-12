@@ -14,6 +14,10 @@ you publish.
 3. Replace the placeholder content (see below), then push to `main`.
 4. In your repository's **Settings → Pages**, set the source to **GitHub Actions**.
 
+The GitHub Pages build detects the repository path automatically, so project
+sites work at `https://username.github.io/repository/` as well as user sites at
+the domain root. `npm run dev` continues to use the root path locally.
+
 ## What to replace
 
 All of your content lives in a few places; the components and styling need no edits.

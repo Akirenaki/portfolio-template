@@ -1,13 +1,14 @@
-// Single source of truth for the two things that don't change per-route:
-// where the site actually lives, and the fallback image for link previews.
-// Update SITE_BASE here (not per-page) if the repo/hosting path ever
-// changes - it must match `basename` in react-router.config.js and `base`
-// in vite.config.js. Empty string because this deploys as a GitHub Pages
-// User Site (USERNAME.github.io) - the site lives at the domain root,
-// which is also what let the prerender build succeed in the first place
-// (see react-router.config.js's comment on the basename bug this avoids).
+import { getGitHubPagesBase } from "../../scripts/github-pages-base.js";
+
+// Vite exposes its configured base in the browser build. Node scripts use the
+// repository name from GitHub Actions instead.
+const viteBase = import.meta.env?.BASE_URL;
+const siteBase = viteBase ?? `${getGitHubPagesBase(
+  typeof process === "undefined" ? undefined : process.env.GITHUB_REPOSITORY,
+)}/`;
+
 export const SITE_ORIGIN = "https://YOUR-USERNAME.github.io"; // TEMPLATE: set your own address
-export const SITE_BASE = "";
+export const SITE_BASE = siteBase.replace(/\/+$/, "");
 export const SITE_URL = `${SITE_ORIGIN}${SITE_BASE}/`;
 export const DEFAULT_OG_IMAGE = `${SITE_URL}assets/og-image.jpg`;
 export const SITE_NAME = "Your Name"; // TEMPLATE: set your own name

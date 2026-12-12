@@ -15,6 +15,7 @@
 import { useEffect, useId, useState } from "react";
 import { Link } from "react-router";
 import { ERROR_SCREEN, fillFlavour, pickFragment } from "../data/error-screen";
+import { SITE_BASE } from "../lib/seo";
 
 // [left, top, width, height, tone, drift, delay, duration, opacity]
 // Percentages of the field. `drift` is how far a block jumps sideways. The
@@ -96,7 +97,7 @@ export function CorruptedScreen({ variant = "notFound", path = "", status }) {
                 {screen.cta.label}
               </button>
               {/* A plain link, not <Link>: after an error the router may not be trustworthy. */}
-              <a href="/" className="cx-button cx-button--ghost">
+              <a href={`${SITE_BASE}/`} className="cx-button cx-button--ghost">
                 {screen.homeLabel}
               </a>
             </>

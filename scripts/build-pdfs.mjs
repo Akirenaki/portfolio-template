@@ -31,7 +31,7 @@ import { mkdir, stat, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { writing } from "../src/data/writing.js";
-import { pageUrl } from "../src/lib/seo.js";
+import { pageUrl, SITE_BASE } from "../src/lib/seo.js";
 import { sourceFile } from "../src/lib/writing-source.js";
 
 const ROOT = fileURLToPath(new URL("../build/client/", import.meta.url));
@@ -78,9 +78,12 @@ const TYPES = {
 async function fileFor(urlPath) {
   let rel;
   try {
-    rel = decodeURIComponent(urlPath.split("?")[0]);
+    rel = decodeURIComponent(new URL(urlPath, "http://localhost").pathname);
   } catch {
     return null;
+  }
+  if (SITE_BASE && (rel === SITE_BASE || rel.startsWith(`${SITE_BASE}/`))) {
+    rel = rel.slice(SITE_BASE.length) || "/";
   }
   let file = path.join(ROOT, path.normalize(rel));
   if (!file.startsWith(ROOT)) return null; // never serve outside build/client

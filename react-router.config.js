@@ -1,5 +1,8 @@
 import { projects } from "./src/data/projects.js";
 import { writing } from "./src/data/writing.js";
+import { getGitHubPagesBase } from "./scripts/github-pages-base.js";
+
+const siteBase = getGitHubPagesBase(process.env.GITHUB_REPOSITORY);
 
 // Framework-mode build config, sitting alongside vite.config.js.
 // appDirectory keeps route modules resolving from src/ instead of the
@@ -7,18 +10,9 @@ import { writing } from "./src/data/writing.js";
 export default {
   appDirectory: "src",
 
-  // Root, not "/Portfolio" - this deploys as a GitHub Pages User Site
-  // (USERNAME.github.io), not a Project Site. Must match `base` in
-  // vite.config.js and SITE_BASE in src/lib/seo.js.
-  //
-  // This isn't just a style choice: @react-router/dev's ssr:false
-  // prerenderer currently has a real bug (remix-run/react-router#14587)
-  // where a non-root basename combined with `prerender` produces build
-  // output that doesn't match any route ("Unable to prerender path
-  // because it does not match any routes"), confirmed by testing it
-  // directly against this project at "/Portfolio". Deploying at the
-  // domain root sidesteps it rather than working around it.
-  basename: "/",
+  // Match vite.config.js. Project-site prerender output is flattened by
+  // scripts/prepare-pages-output.mjs after the framework build.
+  basename: siteBase ? `${siteBase}/` : "/",
 
   // ssr:false + a concrete prerender path list means: no runtime Node
   // server, every route below is rendered to a real static HTML file at

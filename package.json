@@ -9,7 +9,7 @@
     "predev": "npm run images",
     "dev": "react-router dev",
     "prebuild": "npm run images && npm run sitemap && npm run writing && npm run notes",
-    "build": "react-router build && node scripts/build-404.mjs && node scripts/build-pdfs.mjs",
+    "build": "react-router build && node scripts/prepare-pages-output.mjs && node scripts/build-404.mjs && node scripts/build-pdfs.mjs",
     "images": "node scripts/vectorize-sources.mjs && node scripts/build-images.mjs",
     "images:vectorize": "node scripts/vectorize-sources.mjs",
     "images:shrink": "node scripts/shrink-sources.mjs",
