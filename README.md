@@ -2,7 +2,7 @@
 
 A statically generated React portfolio and publishing site: home, about, work
 (projects with filters and case studies), writing (essays, stories and notes
-with generated PDFs), contact, and a print-ready CV. It deploys to GitHub Pages.
+with generated PDFs), contact, and a print-ready CV, generated from my [Original Portfolio](https://akirenaki.github.io/). It deploys to GitHub Pages.
 
 Everything you see is **placeholder content**. Replace it with your own before
 you publish.
