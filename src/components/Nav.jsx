@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { NavLink } from "react-router";
 import { profile } from "../data/profile";
+import { SearchButton, SearchDialog } from "./SearchDialog";
 
 const LINKS = [
   { to: "/", label: "Home", end: true },
@@ -12,6 +13,12 @@ const LINKS = [
 
 export function Nav() {
   const [open, setOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const openSearch = useCallback(() => {
+    setOpen(false);
+    setSearchOpen(true);
+  }, []);
+  const closeSearch = useCallback(() => setSearchOpen(false), []);
 
   return (
     <header className="sticky top-0 z-50 print:hidden border-b border-blush/70 bg-paper/90 backdrop-blur">
@@ -41,39 +48,45 @@ export function Nav() {
         </NavLink>
 
         {/* Desktop nav */}
-        <nav className="hidden items-center gap-7 md:flex">
-          {LINKS.map((link) => (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              end={link.end}
-              className={({ isActive }) =>
-                `text-sm transition-colors ${
-                  isActive ? "text-accent-deep" : "text-ink-soft hover:text-ink"
-                }`
-              }
-            >
-              {link.label}
-            </NavLink>
-          ))}
-        </nav>
+        <div className="hidden items-center gap-7 md:flex">
+          <nav className="flex items-center gap-7">
+            {LINKS.map((link) => (
+              <NavLink
+                key={link.to}
+                to={link.to}
+                end={link.end}
+                className={({ isActive }) =>
+                  `text-sm transition-colors ${
+                    isActive ? "text-accent-deep" : "text-ink-soft hover:text-ink"
+                  }`
+                }
+              >
+                {link.label}
+              </NavLink>
+            ))}
+          </nav>
+          <SearchButton onClick={openSearch} className="min-h-11" />
+        </div>
 
-        {/* Mobile toggle */}
-        <button
-          type="button"
-          className="flex h-11 w-11 items-center justify-center rounded-full text-ink md:hidden"
-          aria-label={open ? "Close menu" : "Open menu"}
-          aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-            {open ? (
-              <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
-            ) : (
-              <path d="M3 6h18M3 12h18M3 18h18" strokeLinecap="round" />
-            )}
-          </svg>
-        </button>
+        {/* Mobile: search sits beside the menu button, not inside the menu */}
+        <div className="flex items-center gap-1 md:hidden">
+          <SearchButton onClick={openSearch} className="h-11 w-11 justify-center" />
+          <button
+            type="button"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-ink"
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+              {open ? (
+                <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
+              ) : (
+                <path d="M3 6h18M3 12h18M3 18h18" strokeLinecap="round" />
+              )}
+            </svg>
+          </button>
+        </div>
       </div>
 
       {open && (
@@ -95,6 +108,7 @@ export function Nav() {
           ))}
         </nav>
       )}
+      <SearchDialog open={searchOpen} onOpen={openSearch} onClose={closeSearch} />
     </header>
   );
 }

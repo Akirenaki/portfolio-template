@@ -40,6 +40,10 @@ All of your content lives in a few places; the components and styling need no ed
 
 The files in `src/data/` start with comments that explain every field.
 
+Search needs no setup. The navbar search indexes whatever is in `src/data/` and
+`src/writing/` automatically, shows locked items by title only, and never indexes
+contact details or the floating guide's questions.
+
 ## Settings you must change before publishing
 
 - **`src/lib/seo.js`**: set `SITE_ORIGIN` and `SITE_NAME`, and update the
