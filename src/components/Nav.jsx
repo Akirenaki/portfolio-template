@@ -1,7 +1,7 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { NavLink } from "react-router";
 import { profile } from "../data/profile";
-import { SearchButton, SearchDialog } from "./SearchDialog";
+import { SearchButton } from "./SearchDialog";
 
 const LINKS = [
   { to: "/", label: "Home", end: true },
@@ -11,14 +11,12 @@ const LINKS = [
   { to: "/contact", label: "Contact" },
 ];
 
-export function Nav() {
+export function Nav({ onOpenSearch }) {
   const [open, setOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const openSearch = useCallback(() => {
+  function openSearch() {
     setOpen(false);
-    setSearchOpen(true);
-  }, []);
-  const closeSearch = useCallback(() => setSearchOpen(false), []);
+    onOpenSearch();
+  }
 
   return (
     <header className="sticky top-0 z-50 print:hidden border-b border-blush/70 bg-paper/90 backdrop-blur">
@@ -108,7 +106,6 @@ export function Nav() {
           ))}
         </nav>
       )}
-      <SearchDialog open={searchOpen} onOpen={openSearch} onClose={closeSearch} />
     </header>
   );
 }

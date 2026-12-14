@@ -13,6 +13,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { ManifoldMascot } from "./ManifoldMascot";
 import { CompanionTrail } from "./CompanionTrail";
+import { SearchButton } from "../SearchDialog";
 import { useCompanionPrefs } from "./useCompanionPrefs";
 import { useCompanionWander } from "./useCompanionWander";
 import {
@@ -441,7 +442,7 @@ function tabClass(active) {
   ].join(" ");
 }
 
-function CompanionPanel({ prefs, update, close, onResetPosition, onResetPanelSize, onResetAll, onHide, introEnabled, onIntroEnabledChange, reverie }) {
+function CompanionPanel({ prefs, update, close, onOpenSearch, onResetPosition, onResetPanelSize, onResetAll, onHide, introEnabled, onIntroEnabledChange, reverie }) {
   const [tab, setTab] = useState("questions");
   return (
     <div className="flex h-full flex-col bg-surface text-ink">
@@ -465,14 +466,15 @@ function CompanionPanel({ prefs, update, close, onResetPosition, onResetPanelSiz
         </button>
       </header>
 
-      <nav aria-label={`${COMPANION_NAME} sections`} className="grid grid-cols-2 gap-1 border-b border-blush/70 p-2">
+      <div role="group" aria-label={`${COMPANION_NAME} controls`} className="grid grid-cols-3 gap-1 border-b border-blush/70 p-2">
         <button type="button" onClick={() => setTab("questions")} aria-pressed={tab === "questions"} className={tabClass(tab === "questions")}>
           Questions
         </button>
         <button type="button" onClick={() => setTab("settings")} aria-pressed={tab === "settings"} className={tabClass(tab === "settings")}>
           Settings
         </button>
-      </nav>
+        <SearchButton onClick={onOpenSearch} className="min-h-11 w-full justify-center" />
+      </div>
 
       {/* Both tabs stay mounted; the inactive one is display:none. Unmounting the
           Questions tab on every switch threw away the whole conversation. */}
@@ -486,7 +488,7 @@ function CompanionPanel({ prefs, update, close, onResetPosition, onResetPanelSiz
   );
 }
 
-export function HeimarmeneCompanion() {
+export function HeimarmeneCompanion({ onOpenSearch }) {
   const { prefs, ready, update } = useCompanionPrefs();
   const location = useLocation();
   const { progress: reverieProgress, onRead } = useGlobalLocks();
@@ -628,8 +630,8 @@ export function HeimarmeneCompanion() {
     }
   }, [open]);
 
-  function closePanel() {
-    restoreFocus.current = true;
+  function closePanel(restore = true) {
+    restoreFocus.current = restore;
     setOpen(false);
     setOpenAnchor(null);
     pauseDriftForCooldown();
@@ -892,6 +894,7 @@ export function HeimarmeneCompanion() {
               prefs={prefs}
               update={update}
               close={closePanel}
+              onOpenSearch={onOpenSearch}
               onResetPosition={resetPosition}
               onResetPanelSize={() => savePanelSize(null)}
               onResetAll={resetAll}
