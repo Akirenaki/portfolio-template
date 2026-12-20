@@ -42,6 +42,10 @@ export const profile = {
   // line shown on About; `graduation` is the short date on the printable CV.
   // `image` falls back to a labelled placeholder until the file exists in
   // assets-src/credentials/.
+  // The printable CV (/print) is controlled from each entry:
+  //   inCV           true to print the entry on the CV, false to leave it off.
+  //   CVDescription  the list of CV bullets printed under the entry (empty for
+  //                  none: the CV then prints only the institution, degree and date).
   education: [
     {
       institution: "Example University",
@@ -49,6 +53,8 @@ export const profile = {
       graduation: "May 2030",
       dateLabel: "Expected May 2030",
       image: "/assets/credentials/education-example-university.svg",
+      inCV: true,
+      CVDescription: [],
       description: "One or two sentences about your programme and focus.",
       bullets: ["A highlight from your studies.", "Another highlight."],
     },

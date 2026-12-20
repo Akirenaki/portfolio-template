@@ -27,7 +27,7 @@ export default {
       "/about",
       "/contact",
       "/print",
-      ...projects.map((p) => `/work/${p.slug}`),
+      ...projects.map((project) => `/work/${project.slug}`),
       ...writing.map((w) => `/writing/${w.slug}`),
       // The catch-all route, rendered once. scripts/build-404.mjs copies it to
       // build/client/404.html, the file GitHub Pages serves for any address

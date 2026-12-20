@@ -102,7 +102,7 @@ export function Writing() {
 
   return <section className="px-5 py-16 md:px-8 md:py-24"><div className="mx-auto max-w-5xl">
     <h1 className="font-display text-4xl font-medium text-ink">Writing</h1>
-    <p className="mt-3 max-w-xl text-ink-soft">Essays, stories and personal notes: a record of ideas, imagination and reflection.</p>
+    <p className="mt-3 max-w-xl text-ink-soft">Essays, stories and personal notes: a record of ideas, imagination, and reflection.</p>
 
     <nav aria-label="Jump to a writing section" className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-3 border-y border-blush/70 py-3.5 text-[15px]">
       <span className="text-xs font-medium uppercase tracking-wide text-ink-soft">Jump to section</span>

@@ -1,22 +1,11 @@
 import { useEffect, useRef } from "react";
 import { useSearchParams } from "react-router";
 import { profile } from "../data/profile";
-import {
-  cvProfile,
-  cvEducation,
-  cvTestScores,
-  cvProjects,
-  cvExperience,
-  cvAwards,
-  cvCertification,
-  cvSkills,
-  formatCvDate,
-  LINK_LABELS,
-} from "../data/cv";
+import { cvProfile, cvSkills, cvCredential, formatCvDate, LINK_LABELS } from "../data/cv";
 import { isLikelyInAppBrowser } from "../utils/browserDetect";
 import { SITE_URL } from "../lib/seo";
 import { projects } from "../data/projects";
-import { awards, certifications } from "../data/awards";
+import { awards, certifications, testScores } from "../data/awards";
 import { experience } from "../data/experience";
 import { ContentGate } from "../components/ContentGate";
 
@@ -52,6 +41,19 @@ function EntryHead({ title, sub, date }) {
   );
 }
 
+// "Credential ID: X" (linked to the credential when it has a URL), or the URL
+// alone when there is no ID. Nothing when the record has neither.
+function Credential({ record }) {
+  const credential = cvCredential(record);
+  if (!credential) return null;
+  const text = credential.url ? <a href={credential.url}>{credential.text}</a> : credential.text;
+  return (
+    <p className="cv-cred">
+      {credential.label}: {text}
+    </p>
+  );
+}
+
 function Bullets({ items }) {
   return (
     <ul className="cv-bullets">
@@ -68,7 +70,7 @@ function Bullets({ items }) {
 // to fetch the page to see the tag.
 export function meta() {
   return [
-    { title: `${cvProfile.displayName} — CV` },
+    { title: `${cvProfile.legalName} — Curriculum Vitae` },
     { name: "robots", content: "noindex" },
   ];
 }
@@ -91,8 +93,13 @@ export function PrintCV() {
     }
   }, [searchParams]);
 
-  const testLine = cvTestScores
-    .map((test) => `${test.name} ${test.score} (${test.date})`)
+  // Overall scores only; section scores stay on the About page.
+  const testLine = testScores
+    .filter((test) => test.inCV)
+    .map((test) => {
+      const score = `${test.value.toFixed(test.decimals)}/${test.max.toFixed(test.decimals)}`;
+      return `${test.name} ${score} (${formatCvDate(test.date)})${test.CVDescription ? `, ${test.CVDescription}` : ""}`;
+    })
     .join(" · ");
 
   return (
@@ -118,12 +125,14 @@ export function PrintCV() {
         .cv-links { font-size: 9.5pt; white-space: nowrap; flex: none; }
         .cv-group-title { font-weight: 700; break-after: avoid; }
         .cv-subentry { margin-top: 4pt; margin-left: 0; break-inside: avoid; page-break-inside: avoid; }
+        .cv-indent { margin-left: 12pt; padding-left: 8pt; border-left: 1px solid #B23E82; }
+        .cv-cred { font-size: 9pt; color: #3d3748; }
         .cv-line { margin-top: 2pt; }
         .cv-line strong { font-weight: 700; }
         @media print {
           html, body { background: #fff !important; }
           .cv-doc { color: #000; }
-          .cv-headline, .cv-legal-name { color: #222; }
+          .cv-headline, .cv-legal-name, .cv-cred { color: #222; }
         }
       `}</style>
 
@@ -193,12 +202,15 @@ export function PrintCV() {
 
         <section aria-labelledby="cv-education">
           <h2 id="cv-education" className="cv-h2">Education &amp; Standardized Tests</h2>
-          {cvEducation.map((edu) => (
-            <div key={edu.institution} className="cv-entry">
-              <EntryHead title={edu.institution} date={edu.date} />
-              {(edu.detail || edu.note) && <p>{[edu.detail, edu.note].filter(Boolean).join(" · ")}</p>}
-            </div>
-          ))}
+          {profile.education
+            .filter((edu) => edu.inCV)
+            .map((edu) => (
+              <div key={edu.institution} className="cv-entry">
+                <EntryHead title={edu.institution} date={edu.dateLabel} />
+                {edu.degree && <p>{edu.degree}</p>}
+                {edu.CVDescription.length > 0 && <Bullets items={edu.CVDescription} />}
+              </div>
+            ))}
           <p className="cv-line" style={{ marginTop: "7pt" }}>
             <strong>Standardized tests:</strong> {testLine}
           </p>
@@ -206,93 +218,128 @@ export function PrintCV() {
 
         <section aria-labelledby="cv-projects">
           <h2 id="cv-projects" className="cv-h2">Selected Projects &amp; Research</h2>
-          {cvProjects.map((entry) => (
-            <ContentGate key={entry.slug} item={projects.find((project) => project.slug === entry.slug)} title={entry.title}>
-            <div className="cv-entry">
-              <div className="cv-head">
-                <p className="cv-head-main">
-                  <a href={caseStudyUrl(entry.slug)}>{entry.title}</a>
-                </p>
-                <p className="cv-date">{formatCvDate(entry.dateRange)}</p>
-              </div>
-              <div className="cv-head">
-                <p className="cv-role">{entry.role}</p>
-                {entry.links.length > 0 && (
-                  <p className="cv-links">
-                    {entry.links.map((link, index) => (
-                      <span key={link.key}>
-                        {index > 0 && " · "}
-                        <a href={link.url}>{LINK_LABELS[link.key]}</a>
-                      </span>
-                    ))}
-                  </p>
-                )}
-              </div>
-              <Bullets items={entry.bullets} />
-            </div>
-            </ContentGate>
-          ))}
+          {projects
+            .filter((project) => project.inCV)
+            .map((project) => {
+              const links = Object.entries(project.links ?? {}).filter(([, url]) => url);
+              return (
+                <ContentGate key={project.slug} item={project} title={project.title}>
+                  <div className="cv-entry">
+                    <div className="cv-head">
+                      <p className="cv-head-main">
+                        <a href={caseStudyUrl(project.slug)}>{project.title}</a>
+                      </p>
+                      <p className="cv-date">{formatCvDate(project.dateRange)}</p>
+                    </div>
+                    <div className="cv-head">
+                      <p className="cv-role">{project.CVRole}</p>
+                      {links.length > 0 && (
+                        <p className="cv-links">
+                          {links.map(([key, url], index) => (
+                            <span key={key}>
+                              {index > 0 && " · "}
+                              <a href={url}>{LINK_LABELS[key]}</a>
+                            </span>
+                          ))}
+                        </p>
+                      )}
+                    </div>
+                    <Bullets items={project.CVDescription} />
+                  </div>
+                </ContentGate>
+              );
+            })}
         </section>
 
         <section aria-labelledby="cv-service">
           <h2 id="cv-service" className="cv-h2">Teaching, Leadership &amp; Service</h2>
-          {cvExperience.map((role) =>
-            role.group ? (
-              <ContentGate key={role.org} item={experience.find((item) => item.title === role.sourceTitle)} title={role.org}>
-              <div className="cv-entry">
-                <p className="cv-group-title">{role.org}</p>
-                {role.group.map((sub) => (
-                  <ContentGate key={sub.title} item={experience.find((item) => item.title === role.sourceTitle)?.children?.find((item) => item.title === sub.sourceTitle)} title={sub.title}>
-                  <div className="cv-subentry">
-                    <div className="cv-head">
-                      <p className="cv-head-main" style={{ fontWeight: 400 }}>
-                        <strong style={{ fontWeight: 700 }}>{sub.title}</strong>
-                      </p>
-                      <p className="cv-date">{sub.date}</p>
-                    </div>
-                    <Bullets items={sub.bullets} />
+          {experience.map((role) => {
+            const children = (role.children ?? []).filter((child) => child.inCV);
+            if (children.length === 0) {
+              if (!role.inCV) return null;
+              return (
+                <ContentGate key={role.title} item={role} title={role.CVTitle}>
+                  <div className="cv-entry">
+                    <EntryHead title={role.CVTitle} date={formatCvDate(role.dateRange)} />
+                    <p className="cv-role">{role.org}</p>
+                    <Bullets items={role.CVDescription} />
                   </div>
-                  </ContentGate>
-                ))}
-              </div>
+                </ContentGate>
+              );
+            }
+            return (
+              <ContentGate key={role.title} item={role} title={role.CVGroupTitle}>
+                <div className="cv-entry">
+                  <p className="cv-group-title">{role.CVGroupTitle}</p>
+                  {role.CVOrg && <p className="cv-role">{role.CVOrg}</p>}
+                  <div className="cv-indent">
+                    {[...(role.inCV ? [role] : []), ...children].map((sub) => (
+                      <ContentGate key={sub.title} item={sub} title={sub.CVTitle}>
+                        <div className="cv-subentry">
+                          <div className="cv-head">
+                            <p className="cv-head-main" style={{ fontWeight: 400 }}>
+                              <strong style={{ fontWeight: 700 }}>{sub.CVTitle}</strong>
+                            </p>
+                            <p className="cv-date">{formatCvDate(sub.dateRange)}</p>
+                          </div>
+                          <Bullets items={sub.CVDescription} />
+                        </div>
+                      </ContentGate>
+                    ))}
+                  </div>
+                </div>
               </ContentGate>
-            ) : (
-              <ContentGate key={role.title} item={experience.find((item) => item.title === role.sourceTitle)} title={role.title}>
-              <div className="cv-entry">
-                <EntryHead title={role.title} date={role.date} />
-                <p className="cv-role">{role.org}</p>
-                <Bullets items={role.bullets} />
-              </div>
-              </ContentGate>
-            ),
-          )}
+            );
+          })}
         </section>
 
         <section aria-labelledby="cv-awards">
-          <h2 id="cv-awards" className="cv-h2">Awards &amp; Selected Credentials</h2>
+          <h2 id="cv-awards" className="cv-h2">Awards &amp; Achievements</h2>
           <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
-            {cvAwards.map((award) => (
-              <li key={`${award.title}-${award.date}`} style={{ listStyle: "none" }}>
-                <ContentGate item={awards.find((item) => item.title === award.sourceTitle)} title={award.title}>
-                  <div className="cv-head" style={{ marginTop: "2pt", breakInside: "avoid" }}>
-                    <p>
-                      <strong>{award.title}</strong>, {award.detail}
-                    </p>
-                    <p className="cv-date">{award.date}</p>
-                  </div>
-                </ContentGate>
-              </li>
-            ))}
+            {awards
+              .filter((award) => award.inCV)
+              .map((award) => (
+                <li key={award.title} style={{ listStyle: "none" }}>
+                  <ContentGate item={award} title={award.cv.title}>
+                    <div style={{ marginTop: "2pt", breakInside: "avoid" }}>
+                      <div className="cv-head">
+                        <p>
+                          <strong>{award.cv.title}</strong>, {award.cv.detail}
+                        </p>
+                        <p className="cv-date">{formatCvDate(award.date)}</p>
+                      </div>
+                      <Credential record={award} />
+                    </div>
+                  </ContentGate>
+                </li>
+              ))}
           </ul>
-          <ContentGate item={certifications.find((item) => item.onCV)} title={cvCertification.title}>
-          <div className="cv-head" style={{ marginTop: "5pt", breakInside: "avoid" }}>
-            <p>
-              <strong>Selected certification:</strong> {cvCertification.title} — {cvCertification.issuer}
-            </p>
-            <p className="cv-date">{formatCvDate(cvCertification.date)}</p>
-          </div>
-          </ContentGate>
         </section>
+
+        {certifications.some((certification) => certification.inCV) && (
+          <section aria-labelledby="cv-certifications">
+            <h2 id="cv-certifications" className="cv-h2">Certifications &amp; Credentials</h2>
+            <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+              {certifications
+                .filter((certification) => certification.inCV)
+                .map((certification) => (
+                  <li key={certification.title} style={{ listStyle: "none" }}>
+                    <ContentGate item={certification} title={certification.title}>
+                      <div style={{ marginTop: "2pt", breakInside: "avoid" }}>
+                        <div className="cv-head">
+                          <p>
+                            <strong>{certification.title}</strong>, {certification.issuer}
+                          </p>
+                          <p className="cv-date">{formatCvDate(certification.date)}</p>
+                        </div>
+                        <Credential record={certification} />
+                      </div>
+                    </ContentGate>
+                  </li>
+                ))}
+            </ul>
+          </section>
+        )}
 
         <section aria-labelledby="cv-skills">
           <h2 id="cv-skills" className="cv-h2">Technical Skills &amp; Languages</h2>

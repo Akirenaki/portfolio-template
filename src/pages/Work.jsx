@@ -132,8 +132,8 @@ export function Work() {
       <div className="mx-auto max-w-5xl">
         <h1 className="font-display text-4xl font-medium text-ink">Work</h1>
         <p className="mt-3 max-w-xl text-ink-soft">
-          Everything from large flagship projects to quick experiments. Start with the big
-          ones or the quick experiments, browse by field, or dig into the tech. Open any project for the full write-up.
+          Selected projects, from large flagship builds to quick experiments. Browse by scale or filter by field, format
+          and tools.
         </p>
 
         <div className="mt-6 flex flex-wrap items-center gap-2" role="group" aria-label="Order projects">

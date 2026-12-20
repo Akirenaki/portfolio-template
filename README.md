@@ -33,7 +33,7 @@ All of your content lives in a few places; the components and styling need no ed
 | `src/data/projects.js` | Project cards, filters and case studies (the `projects` array) |
 | `src/data/writing.js` | Essay and story metadata (the `writing` array) |
 | `src/data/writing-taxonomy.js` | Writing tags; delete the ones you do not use |
-| `src/data/experience.js`, `awards.js`, `cv.js` | Experience, awards, certifications, CV wording |
+| `src/data/experience.js`, `awards.js`, `cv.js` | Experience, awards, certifications; each has `inCV` (and `CVDescription`) to control the CV |
 | `src/data/companion.js` | The questions the floating guide answers |
 | `src/writing/` | Markdown source for each essay, story and note |
 | `assets-src/` | Your portrait, logo, link-preview image and credential images |

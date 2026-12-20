@@ -1,9 +1,12 @@
 // TEMPLATE PLACEHOLDER: replace with your own records.
-// Awards & competitions, newest first. Shown in full on About; the printable CV
-// (/print) reads this list too, so a new entry here appears on the CV with no
-// further edit. Optional `cv: { title, detail }` sets tighter CV wording
-// (otherwise the CV prints `title` and `issuer`); `cv: false` keeps an entry off
-// the CV. `image` points at a file under public/assets/credentials/; until the
+// Awards & competitions, newest first. Shown in full on About. The printable CV
+// (/print) is controlled from each entry here:
+//   inCV                  true to print the award on the CV, false to leave it off.
+//   cv: { title, detail } the wording printed on the CV. Required on every award.
+//   credentialId / credentialUrl
+//                         printed under the entry on the CV: the ID (linked to
+//                         the URL when both exist), or just the URL.
+// `image` points at a file under public/assets/credentials/; until the
 // file exists the page shows a "Photo pending" placeholder. Optional
 // `imageLink` sets the destination when the award image is clicked; otherwise
 // the image links to `credentialUrl` when available.
@@ -12,6 +15,7 @@ export const awards = [
     title: "Example Competition - First Prize",
     issuer: "Example Organising Body",
     date: "Jun 2026",
+    inCV: true,
     image: "/assets/credentials/award-example-competition.jpg",
     credentialId: "",
     credentialUrl: "https://example.com/certificate",
@@ -26,6 +30,7 @@ export const awards = [
     title: "Example Scholarship",
     issuer: "Example Foundation",
     date: "Jan 2026",
+    inCV: true,
     image: "/assets/credentials/award-example-scholarship.jpg",
     credentialId: "",
     credentialUrl: "https://example.com/scholarship",
@@ -38,13 +43,14 @@ export const awards = [
   },
 ];
 
-// Set `onCV` to true for the single certification selected for the printable CV.
+// Set `inCV` to true for each certification that should print on the CV. The CV
+// shows its issuer, date and credential ID (or URL).
 export const certifications = [
   {
     title: "Example Certificate in Data Analysis",
     issuer: "Example Learning Platform",
     date: "Jul 2026",
-    onCV: true,
+    inCV: true,
     image: "/assets/credentials/certification-example.jpg",
     credentialId: "",
     credentialUrl: "https://example.com/certificate",
@@ -53,7 +59,7 @@ export const certifications = [
     title: "Another Example Certificate",
     issuer: "Example Learning Platform",
     date: "Mar 2026",
-    onCV: false,
+    inCV: false,
     image: "/assets/credentials/certification-another-example.jpg",
     credentialId: "",
     credentialUrl: "https://example.com/another-certificate",
@@ -69,11 +75,15 @@ export const technicalStack = {
 // Standardised tests, shown in the "Test scores" section of the About page.
 // `value` and `max` are numbers (they size the small bars); `decimals` is how
 // many decimal places to show. Each section carries its own `max`.
+// CV: `inCV` prints the overall score on the CV; `CVDescription` is a short note
+// printed after it (e.g. a section breakdown), left empty for none.
 export const testScores = [
   {
     name: "Example Test",
     fullName: "Example Standardised Test",
     date: "Oct 2026",
+    inCV: true,
+    CVDescription: "",
     value: 1200,
     max: 1600,
     decimals: 0,

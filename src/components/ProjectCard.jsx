@@ -4,6 +4,7 @@ import { TechStack } from "./TechStack";
 import { ScaleBadge } from "./ScaleBadge";
 import { ContentGate } from "./ContentGate";
 import { LinkedText } from "./LinkedText";
+import { getProjectSourceCodes } from "../data/projects";
 
 // size="lg" is used for exactly one featured slot per row so the grid reads
 // as curated rather than a uniform card kit - see Home.jsx / Work.jsx.
@@ -59,11 +60,11 @@ export function ProjectCard({ project, size = "md" }) {
               Live demo
             </a>
           )}
-          {project.links.repo && (
-            <a href={project.links.repo} target="_blank" rel="noreferrer" className="text-ink-soft hover:text-ink">
-              Source Code
+          {getProjectSourceCodes(project).map(({ label, url }) => (
+            <a key={url} href={url} target="_blank" rel="noreferrer" className="text-ink-soft hover:text-ink">
+              {label === "Source Code" ? label : `${label} source code`}
             </a>
-          )}
+          ))}
           {project.links.presentation && (
             <a href={project.links.presentation} target="_blank" rel="noreferrer" className="text-ink-soft hover:text-ink">
               Presentation

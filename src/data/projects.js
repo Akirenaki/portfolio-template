@@ -9,13 +9,15 @@
 //   filters.type      what kind of thing it is (web app, prototype, ...); can have several
 //   filters.framework frameworks / orchestration libraries it is built on
 //   filters.language  programming languages it is written in
-//   Live and Repo are not stored: they come from links.demo and links.repo
-//   (see isLive / hasRepo below), so they can never drift out of sync.
+//   Live comes from links.demo; Repo comes from links.repo or sourceCodes
+//   (see isLive / hasRepo below), so the filters match the visible links.
 //   links             { repo, demo, presentation, document, video }; each is an https URL
 //                     or null. A null link renders no button, so a missing link
 //                     never shows as a dead one. `presentation` is a slide deck
 //                     (Google Slides, PDF, ...); `document` is a written report or
 //                     paper (Google Docs, PDF, ...); `video` is a project video.
+//   sourceCodes       optional labelled list of source-code links when one entry
+//                     covers more than one code project.
 // Leave a list empty when it doesn't apply (a physical prototype has no
 // language). Keep spellings identical across projects; the filter UI builds
 // its options from whatever values appear here.
@@ -35,15 +37,12 @@
 // what is the problem, what was done about it, and what difference it makes (or
 // could make). Where a result is a prototype or a first measurement, say so.
 //
-// cv = the same three answers, compressed for the printable CV (/print):
-//   problem   one or two sentences on what was wrong or missing
-//   approach  what was built or done, with the specifics that matter
-//   impact    what changed, or could change, and the evidence for it
-// The printable CV (/print) includes every flagship and standard project
-// automatically, and never a mini one. It uses condensed bullets from cv.js when
-// that file has them for the slug; otherwise it prints these three lines, and
-// falls back to `summary` if a project has no `cv`. Keep personal details out of
-// `cv`: it is a document people forward.
+// The printable CV (/print) is controlled from here, per project:
+//   inCV           true to print the project on the CV, false to leave it off.
+//   CVRole         the role line printed on the CV.
+//   CVDescription  the list of CV bullets. Required (with CVRole) on every
+//                  project with inCV: true; the CV does not fall back to `summary`.
+// Projects print in the order of this file, so keep flagship projects first.
 
 export const SCALES = {
   flagship: {
@@ -56,7 +55,7 @@ export const SCALES = {
   },
   mini: {
     label: "Mini",
-    description: "A short build to test and prove a skill.",
+    description: "A compact experiment, model, or build focused on one question.",
   },
 };
 
@@ -67,6 +66,12 @@ export const projects = [
     dateRange: "Jan 2026 - Present",
     role: "Lead developer",
     scale: "flagship",
+    inCV: true,
+    CVRole: "Lead Developer",
+    CVDescription: [
+      "A condensed CV bullet describing what you built and the technology involved.",
+      "A second bullet with a concrete result or detail.",
+    ],
     filters: {
       domain: ["Education", "Data Science"],
       type: ["Web App"],
@@ -78,11 +83,6 @@ export const projects = [
     links: { repo: "https://github.com/your-username/example-flagship-project", demo: null, presentation: null, document: null, video: null },
     summary:
       "A placeholder summary: say what the project is and what problem it addresses, in a few sentences. This text is also the page's meta description.",
-    cv: {
-      problem: "One or two sentences on what was wrong or missing.",
-      approach: "What you built or did, with the specifics that matter.",
-      impact: "What changed, or could change, and the evidence for it.",
-    },
     stack: {
       visible: ["React", "JavaScript", "Node.js"],
       hidden: ["Tailwind CSS", "PostgreSQL"],
@@ -108,6 +108,9 @@ export const projects = [
     dateRange: "Mar 2026 - Apr 2026",
     role: "Developer",
     scale: "standard",
+    inCV: true,
+    CVRole: "Developer",
+    CVDescription: ["A condensed CV bullet for a smaller project."],
     filters: {
       domain: ["Data Science"],
       type: ["Data Analysis"],
@@ -118,11 +121,6 @@ export const projects = [
     priority: false,
     links: { repo: null, demo: null, presentation: null, document: null, video: null },
     summary: "A placeholder summary for a focused project with a clear goal.",
-    cv: {
-      problem: "What was missing.",
-      approach: "What you did.",
-      impact: "What changed.",
-    },
     stack: { visible: ["Python", "pandas"], hidden: [] },
     caseStudy: [
       { heading: "The problem", text: "Describe the problem in a paragraph." },
@@ -135,6 +133,8 @@ export const projects = [
     dateRange: "Dec 2025",
     role: "Developer",
     scale: "mini",
+    inCV: false,
+    CVDescription: [],
     filters: {
       domain: ["Education"],
       type: ["Prototype"],
@@ -150,10 +150,15 @@ export const projects = [
   },
 ];
 
-// Live / Repo are derived from links so the filter always matches the buttons
-// shown on each card.
+// Live / Repo filters derive from link data so they match the buttons shown on
+// each card.
 export const isLive = (project) => Boolean(project.links?.demo);
-export const hasRepo = (project) => Boolean(project.links?.repo);
+export const getProjectSourceCodes = (project) =>
+  project.sourceCodes?.filter((source) => source.url) ??
+  (project.links?.repo ? [{ label: "Source Code", url: project.links.repo }] : []);
+export const hasRepo = (project) => getProjectSourceCodes(project).length > 0;
+export const getProjectBySlug = (slug) =>
+  projects.find((project) => project.slug === slug);
 
 export const featuredProjects = projects.filter((p) => p.featured);
 

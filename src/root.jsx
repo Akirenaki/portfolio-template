@@ -1,4 +1,5 @@
 import { StrictMode, useEffect } from "react";
+import { isBot } from "isbot";
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation } from "react-router";
 import { CorruptedScreen } from "./components/CorruptedScreen";
 import { GlobalLocksProvider } from "./components/GlobalLocks";
@@ -71,8 +72,20 @@ function Analytics() {
   const { pathname } = useLocation();
 
   useEffect(() => {
-    if (lastCounted === pathname) return; // avoids double-counting
+    // Exclude known bots and crawlers based on their User-Agent.
+    if (typeof navigator !== "undefined" && isBot(navigator.userAgent)) {
+      return;
+    }
+
+    // Exclude browser sessions explicitly controlled by automation.
+    if (typeof navigator !== "undefined" && navigator.webdriver) {
+      return;
+    }
+
+    // Avoid counting the same route more than once.
+    if (lastCounted === pathname) return;
     lastCounted = pathname;
+
     loadGoatCounter().then(() => {
       window.goatcounter?.count?.({ path: pathname });
     });

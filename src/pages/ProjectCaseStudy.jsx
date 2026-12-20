@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Link, useParams } from "react-router";
-import { projects, SCALES } from "../data/projects";
+import { getProjectBySlug, getProjectSourceCodes, SCALES } from "../data/projects";
 import { ProjectMedia } from "../components/ProjectMedia";
 import { TechStack } from "../components/TechStack";
 import { ScaleBadge } from "../components/ScaleBadge";
@@ -15,10 +15,10 @@ import { buildMeta, breadcrumbJsonLd, pageUrl, SITE_URL } from "../lib/seo";
 // useParams() - rather than needing to be a hook, since this now runs
 // once at prerender time per URL in react-router.config.js's prerender()
 // list, not client-side per navigation. Falls back to the site default
-// title/description when the slug doesn't match anything, so a
-// mistyped/old link doesn't keep whatever the previous page's tags were.
+// title/description when the slug doesn't match anything, so a mistyped link
+// doesn't keep whatever the previous page's tags were.
 export function meta({ params }) {
-  const project = projects.find((p) => p.slug === params.slug);
+  const project = getProjectBySlug(params.slug);
   return project
     ? buildMeta({
         title: project.title,
@@ -37,7 +37,7 @@ export function meta({ params }) {
 
 export function ProjectCaseStudy() {
   const { slug } = useParams();
-  const project = projects.find((p) => p.slug === slug);
+  const project = getProjectBySlug(slug);
   const { progress, onRead } = useGlobalLocks();
 
   useEffect(() => {
@@ -97,16 +97,17 @@ export function ProjectCaseStudy() {
               Live demo
             </a>
           )}
-          {project.links.repo && (
+          {getProjectSourceCodes(project).map(({ label, url }) => (
             <a
-              href={project.links.repo}
+              key={url}
+              href={url}
               target="_blank"
               rel="noreferrer"
               className="rounded-full border border-ink/20 px-5 py-2 font-medium text-ink transition-colors hover:border-accent-deep hover:text-accent-deep"
             >
-              Source Code
+              {label === "Source Code" ? label : `${label} source code`}
             </a>
-          )}
+          ))}
           {project.links.presentation && (
             <a
               href={project.links.presentation}
