@@ -12,6 +12,14 @@ export const SITE_BASE = siteBase.replace(/\/+$/, "");
 export const SITE_URL = `${SITE_ORIGIN}${SITE_BASE}/`;
 export const DEFAULT_OG_IMAGE = `${SITE_URL}assets/og-image.jpg`;
 export const SITE_NAME = "Your Name"; // TEMPLATE: set your own name
+// The full legal name, kept in step with profile.nameLegal. It is written out
+// here rather than imported so scripts/build-sitemap.mjs (plain Node) can keep
+// loading this file without pulling in the rest of the profile data.
+export const LEGAL_NAME = "Your Full Legal Name"; // TEMPLATE: set your own legal name
+// Home title: both names in one <title>, because that is the strongest on-page
+// signal for a search on either name. 61 characters, so Google may clip the
+// closing bracket in the results page; the full title is still indexed.
+const HOME_TITLE = `${SITE_NAME} (${LEGAL_NAME})`;
 
 // Every page is prerendered to <path>/index.html, and GitHub Pages answers a
 // request for "/work" with a 301 to "/work/". Canonical, og:url and the
@@ -35,6 +43,8 @@ const SITE_JSON_LD = {
       "@type": "Person",
       "@id": `${SITE_URL}#person`,
       name: SITE_NAME,
+      // Every spelling of the name a searcher might use, so Google can tie them
+      // to this one Person entity.
       alternateName: "Your Full Legal Name",
       url: SITE_URL,
       image: `${SITE_URL}assets/portrait.jpg`,
@@ -56,6 +66,21 @@ const SITE_JSON_LD = {
     },
   ],
 };
+
+// ProfilePage markup for the pages that are about the person (Home and About).
+// It tells Google which entity the page is about, via the shared #person id.
+export function profilePageJsonLd(path) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ProfilePage",
+    "@id": `${pageUrl(path)}#profilepage`,
+    url: pageUrl(path),
+    name: HOME_TITLE,
+    inLanguage: "en",
+    isPartOf: { "@id": `${SITE_URL}#website` },
+    mainEntity: { "@id": `${SITE_URL}#person` },
+  };
+}
 
 export function breadcrumbJsonLd(crumbs) {
   return {
@@ -86,7 +111,8 @@ export function articleJsonLd({ headline, description, path, inLanguage, wordCou
     dateModified,
     url: pageUrl(path),
     mainEntityOfPage: pageUrl(path),
-    author: { "@id": `${SITE_URL}#person` },
+    // name and url beside the @id: some consumers do not resolve @id references.
+    author: { "@id": `${SITE_URL}#person`, "@type": "Person", name: SITE_NAME, url: SITE_URL },
     publisher: { "@id": `${SITE_URL}#person` },
     isPartOf: { "@id": `${SITE_URL}#website` },
   };
@@ -99,12 +125,13 @@ export function articleJsonLd({ headline, description, path, inLanguage, wordCou
 export function buildMeta({ title, description, path = "/", noindex = false, jsonLd = [] }) {
   // Keep <title> under ~60 characters so it isn't cut off in results. The
   // legal name stays in the Person schema (alternateName) and in the page body.
-  const pageTitle = title ? `${title} · ${SITE_NAME}` : `${SITE_NAME}’s Portfolio Site`;
-  const socialTitle = title ? `${title} — ${SITE_NAME}` : `${SITE_NAME}’s Portfolio Site`;
+  const pageTitle = title ? `${title} · ${SITE_NAME}` : HOME_TITLE;
+  const socialTitle = title ? `${title} — ${SITE_NAME}` : HOME_TITLE;
   const url = pageUrl(path);
 
   const meta = [
     { title: pageTitle },
+    { name: "author", content: SITE_NAME },
     { property: "og:title", content: socialTitle },
     { name: "twitter:title", content: socialTitle },
     { property: "og:url", content: url },

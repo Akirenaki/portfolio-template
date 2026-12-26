@@ -1,27 +1,27 @@
+import { useRef } from "react";
 import { Link } from "react-router";
-import { motion, useReducedMotion } from "framer-motion";
 import { profile } from "../data/profile";
-import { getBigFeaturedProject, getOrderedFeaturedProjects } from "../data/projects";
-import { getBigFeaturedWriting, getOrderedFeaturedWriting } from "../data/writing";
+import { awards, certifications } from "../data/awards";
+import { experience } from "../data/experience";
+import { getOrderedFeaturedProjects } from "../data/projects";
+import { getOrderedFeaturedWriting, SECTIONS as WRITING_SECTIONS } from "../data/writing";
 import { ProjectCard } from "../components/ProjectCard";
-import { WritingCard } from "../components/WritingCard";
 import { PlaceholderImage } from "../components/PlaceholderMedia";
 import { PrintCVButton } from "../components/PrintCVButton";
 import { InfoTooltip } from "../components/InfoTooltip";
-import { buildMeta } from "../lib/seo";
-
-// One deliberate motion moment for the whole site: the hero text and portrait
-// settle in on first load, staggered slightly. Framer Motion was already a
-// dependency but wasn't imported anywhere - everything else stays still, on
-// purpose, so this doesn't compete with the ConstellationField background.
-const textVariants = {
-  hidden: { opacity: 0, y: 14 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] } },
-};
-const portraitVariants = {
-  hidden: { opacity: 0, y: 14 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.6, delay: 0.15, ease: [0.22, 1, 0.36, 1] } },
-};
+import { ContentGate } from "../components/ContentGate";
+import { ContactSection } from "../components/ContactSection";
+import { EducationList } from "../components/EducationList";
+import { TestScoreCards } from "../components/TestScoreCards";
+import { AwardShowcase } from "../components/home/AwardShowcase";
+import { ExperienceTimeline } from "../components/home/ExperienceTimeline";
+import { HydraRail } from "../components/home/HydraRail";
+import { SectionHeading } from "../components/home/SectionHeading";
+import { TechPanels } from "../components/home/TechPanels";
+import { useHomeMotion } from "../components/home/useHomeMotion";
+import { onHome } from "../lib/homepage";
+import { buildMeta, profilePageJsonLd } from "../lib/seo";
+import "./home.css";
 
 // No `title` override - Home uses buildMeta's own default. The description is
 // deliberately not profile.homeSummary: that paragraph is ~300 characters and
@@ -31,197 +31,234 @@ export function meta() {
     description:
       "A portfolio with projects, case studies, writing and a CV.",
     path: "/",
+    jsonLd: [profilePageJsonLd("/")],
   });
 }
 
+// One section of the homepage. `band` gives it a solid full-width background
+// (which also tells the Hydra rail what colour its labels sit on).
+function Section({ id, title, band, more, children }) {
+  return (
+    <section id={id} className="home-section" data-band={band} data-reveal aria-labelledby={`${id}-heading`}>
+      <div className="home-column">
+        <SectionHeading id={`${id}-heading`}>{title}</SectionHeading>
+        {children}
+        {more && (
+          <p className="mt-8">
+            <Link to={more.to} className="home-more">
+              {more.label} →
+            </Link>
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function Home() {
-  const orderedFeaturedProjects = getOrderedFeaturedProjects();
-  const bigProject = getBigFeaturedProject();
-  const prefersReducedMotion = useReducedMotion();
-  // With prefers-reduced-motion, skip straight to the resting state instead
-  // of animating into it.
-  const initial = prefersReducedMotion ? "visible" : "hidden";
-
-  // Home's "Featured work" always includes the big slot plus whatever else is
-  // flagged featured=true; on a 2-column grid an odd number of remaining
-  // cards orphans the last one with empty space beside it. Same fix as
-  // Work.jsx: give the odd one out the wide treatment so it never dangles.
-  const remainingCount = orderedFeaturedProjects.length - 1;
-  const isLastOdd = (i) =>
-    i > 0 && remainingCount % 2 === 1 && i === orderedFeaturedProjects.length - 1;
-
-  // Featured writing follows the same rules as featured work (same ordering,
-  // same big slot, same odd-one-out fix). It only appears once an entry in
-  // src/data/writing.js has featured: true.
-  const orderedFeaturedWriting = getOrderedFeaturedWriting();
-  const bigWriting = getBigFeaturedWriting();
-  const remainingWriting = orderedFeaturedWriting.length - 1;
-  const isLastOddWriting = (i) => i > 0 && remainingWriting % 2 === 1 && i === orderedFeaturedWriting.length - 1;
+  const rootRef = useRef(null);
+  useHomeMotion(rootRef);
 
   return (
-    <>
-      {/* Hero */}
-      <section className="relative overflow-hidden border-b border-blush/70">
-        <div className="relative mx-auto flex max-w-5xl flex-col gap-10 px-5 py-20 md:flex-row md:items-center md:px-8 md:py-28">
-          <motion.div
-            className="max-w-xl"
-            initial={initial}
-            animate="visible"
-            variants={textVariants}
-          >
-            <p className="font-body text-sm tracking-wide text-ink-soft">{profile.nameLegal}</p>
-            <h1 className="mt-1 font-display text-5xl font-medium leading-[1.05] text-ink md:text-6xl">
-              {profile.namePreferred}
-            </h1>
-            {profile.pronouns && (
-              <p className="mt-1.5 font-body text-sm tracking-wide text-ink-soft">
-                <InfoTooltip content="Pronouns are listed in order of preference: she/they/he means she is preferred over they, then he.">
-                  {profile.pronouns}
-                </InfoTooltip>
-              </p>
-            )}
-            <p className="mt-5 text-lg text-ink-soft">{profile.roleSummary}</p>
-            <p className="mt-6 font-display text-xl italic text-accent-deep">"{profile.tagline}"</p>
+    <div ref={rootRef} className="home">
+      <HydraRail />
 
-            <p className="mt-6 max-w-md leading-relaxed text-ink">{profile.homeSummary}</p>
+      <div id="home" className="home-hero">
+        {/* Hero */}
+        <section className="relative z-[1] flex flex-1 items-center">
+          <div className="relative mx-auto flex w-full max-w-5xl flex-col gap-10 px-5 py-12 md:flex-row md:items-center md:px-8">
+            <div className="hero-in max-w-xl">
+              {/* Both names live inside the one <h1>, so the legal name counts as
+                  heading text for search. The legal name is styled to look exactly as
+                  it did when it was a separate paragraph above the heading. */}
+              <h1 className="font-display text-5xl font-medium leading-[1.05] text-ink md:text-6xl">
+                <span className="block font-body text-sm font-normal leading-normal tracking-wide text-ink-soft">{profile.nameLegal}</span>
+                <span className="mt-1 block">{profile.namePreferred}</span>
+              </h1>
+              {profile.pronouns && (
+                <p className="mt-1.5 font-body text-sm tracking-wide text-ink-soft">
+                  <InfoTooltip content="Pronouns are listed in order of preference: she/they/he means she is preferred over they, then he.">
+                    {profile.pronouns}
+                  </InfoTooltip>
+                </p>
+              )}
+              <p className="mt-5 text-lg text-ink-soft">{profile.roleSummary}</p>
+              <p className="mt-6 font-display text-xl italic text-accent-deep">"{profile.tagline}"</p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-4">
-              {/* Internal navigation */}
-              <div className="flex flex-wrap items-center gap-3">
-                <Link
-                  to="/work"
-                  className="rounded-full bg-accent-deep px-6 py-3 text-sm font-medium text-paper transition hover:brightness-90"
+              <p className="mt-6 max-w-md leading-relaxed text-ink">{profile.homeSummary}</p>
+
+              <div className="mt-8 flex flex-wrap items-center gap-4">
+                {/* Internal navigation */}
+                <div className="flex flex-wrap items-center gap-3">
+                  <Link
+                    to="/work"
+                    className="rounded-full bg-accent-deep px-6 py-3 text-sm font-medium text-paper transition hover:brightness-90"
+                  >
+                    See the work
+                  </Link>
+                  <Link
+                    to="/contact"
+                    className="rounded-full border border-ink/20 px-6 py-3 text-sm font-medium text-ink transition-colors hover:border-accent-deep hover:text-accent-deep"
+                  >
+                    Get in touch
+                  </Link>
+                </div>
+
+                {/* Semantic divider (hidden when stacked on very small screens) */}
+                <span
+                  aria-hidden="true"
+                  className="hidden h-7 w-px bg-ink/25 lg:block"
+                />
+
+                {/* External repository link */}
+                <a
+                  href="https://github.com/YOUR-USERNAME/YOUR-REPO"
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="View this portfolio's source code on GitHub"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-accent-deep px-6 py-3 text-sm font-medium text-paper transition hover:brightness-90"
                 >
-                  See the work
-                </Link>
-                <Link
-                  to="/contact"
-                  className="rounded-full border border-ink/20 px-6 py-3 text-sm font-medium text-ink transition-colors hover:border-accent-deep hover:text-accent-deep"
-                >
-                  Get in touch
-                </Link>
+                  <span>View source code</span>
+                  <span aria-hidden="true" className="text-xs opacity-80">↗</span>
+                </a>
               </div>
 
-              {/* Semantic divider (hidden when stacked on very small screens) */}
-              <span
-                aria-hidden="true"
-                className="hidden h-7 w-px bg-ink/25 lg:block"
-              />
-
-              {/* External repository link */}
-              <a
-                href="https://github.com/YOUR-USERNAME/YOUR-REPO"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="View this portfolio's source code on GitHub"
-                className="inline-flex items-center gap-1.5 rounded-full bg-accent-deep px-6 py-3 text-sm font-medium text-paper transition hover:brightness-90"
-              >
-                <span>View source code</span>
-                <span aria-hidden="true" className="text-xs opacity-80">↗</span>
-              </a>
+              <PrintCVButton variant="link" className="mt-6" />
             </div>
 
-            <PrintCVButton variant="link" className="mt-6" />
-          </motion.div>
-
-          <motion.div
-            className="w-full max-w-[280px] self-center md:ml-auto"
-            initial={initial}
-            animate="visible"
-            variants={portraitVariants}
-          >
-            <PlaceholderImage
-              src="/assets/portrait.jpg"
-              alt={profile.namePreferred}
-              aspect="4/5"
-              priority
-              label="Portrait — 800×1000"
-              className="rounded-sm"
-            />
-            {profile.portraitNotice.enabled && (
-              <p className="mt-3 text-xs leading-relaxed text-ink-soft">
-                This image depicts {profile.portraitNotice.subject}, a{" "}
-                {profile.portraitNotice.subjectType} from <em>{profile.portraitNotice.source}</em>.
-                It is not a photograph of me or artwork created by me.
-                {profile.portraitNotice.sourceLink && (
-                  <>
-                    {" "}
-                    <a
-                      href={profile.portraitNotice.sourceLink}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-accent-deep underline decoration-blush underline-offset-2 hover:decoration-accent-deep"
-                    >
-                      View image source
-                    </a>
-                  </>
-                )}
-              </p>
-            )}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Core domains strip */}
-      <section className="border-b border-blush/70 bg-surface px-5 py-8 md:px-8">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-8 gap-y-3">
-          <span className="text-sm text-ink-soft">Working across</span>
-          {profile.coreDomains.map((domain, i) => (
-            <span key={domain} className="text-sm text-ink">
-              {domain}
-              {i < profile.coreDomains.length - 1 && <span className="ml-8 text-blush">·</span>}
-            </span>
-          ))}
-        </div>
-      </section>
-
-      {/* Featured projects */}
-      <section className="px-5 py-16 md:px-8 md:py-24">
-        <div className="mx-auto max-w-5xl">
-          <div className="mb-10 flex items-end justify-between gap-4">
-            <h2 className="font-display text-3xl font-medium text-ink">Featured work</h2>
-            <Link to="/work" className="text-sm text-accent-deep hover:underline">
-              View all projects →
-            </Link>
-          </div>
-
-          <div className="grid gap-6 md:grid-cols-2">
-            {orderedFeaturedProjects.map((project, i) => (
-              <ProjectCard
-                key={project.slug}
-                project={project}
-                size={project.slug === bigProject?.slug || isLastOdd(i) ? "lg" : "md"}
+            <div className="hero-in hero-in-late w-full max-w-[280px] self-center md:ml-auto">
+              <PlaceholderImage
+                src="/assets/portrait.jpg"
+                alt={profile.namePreferred}
+                aspect="4/5"
+                priority
+                label="Portrait — 800×1000"
+                className="rounded-sm"
               />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Featured writing */}
-      {orderedFeaturedWriting.length > 0 && (
-        <section className="px-5 pb-16 md:px-8 md:pb-24">
-          <div className="mx-auto max-w-5xl">
-            <div className="mb-10 flex items-end justify-between gap-4">
-              <h2 className="font-display text-3xl font-medium text-ink">Featured writing</h2>
-              <Link to="/writing" className="text-sm text-accent-deep hover:underline">
-                View all writing →
-              </Link>
-            </div>
-
-            <div className="grid gap-6 md:grid-cols-2">
-              {orderedFeaturedWriting.map((entry, i) => (
-                <WritingCard
-                  key={entry.slug}
-                  entry={entry}
-                  variant="card"
-                  size={entry.slug === bigWriting?.slug || isLastOddWriting(i) ? "lg" : "md"}
-                />
-              ))}
+              {profile.portraitNotice.enabled && (
+                <p className="mt-3 text-xs leading-relaxed text-ink-soft">
+                  This image depicts {profile.portraitNotice.subject}, a{" "}
+                  {profile.portraitNotice.subjectType} from <em>{profile.portraitNotice.source}</em>.
+                  It is not a photograph of me or artwork created by me.
+                  {profile.portraitNotice.sourceLink && (
+                    <>
+                      {" "}
+                      <a
+                        href={profile.portraitNotice.sourceLink}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-accent-deep underline decoration-blush underline-offset-2 hover:decoration-accent-deep"
+                      >
+                        View image source
+                      </a>
+                    </>
+                  )}
+                </p>
+              )}
             </div>
           </div>
         </section>
-      )}
-    </>
+
+        {/* Core domains strip */}
+        <section className="relative z-[1] border-y border-blush/70 bg-surface/80 px-5 py-6 md:px-8">
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-8 gap-y-3">
+            <span className="text-sm text-ink-soft">Working across</span>
+            {profile.coreDomains.map((domain, i) => (
+              <span key={domain} className="text-sm text-ink">
+                {domain}
+                {i < profile.coreDomains.length - 1 && <span className="ml-8 text-blush">·</span>}
+              </span>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      <Section id="works" title="Works" band="light" more={{ to: "/work", label: "View all projects" }}>
+        <div className="work-stack">
+          {getOrderedFeaturedProjects().map((project, i) => (
+            <div key={project.slug} className="work-slot" style={{ "--n": i }}>
+              <ProjectCard project={project} size="panel" />
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      <Section id="awards" title="Awards" more={{ to: "/about#awards", label: "View all awards" }}>
+        <AwardShowcase awards={onHome(awards)} />
+      </Section>
+
+      <Section id="writing" title="Writing" band="dark" more={{ to: "/writing", label: "View all writing" }}>
+        <ul>
+          {getOrderedFeaturedWriting().map((entry) => (
+            <li key={entry.slug} className="shelf" data-section={entry.section}>
+              <p className="shelf-label">
+                {entry.section === "creative" ? "Creative writing" : "Academic writing"}
+              </p>
+              <ContentGate item={entry} title={entry.title}>
+                <div>
+                  <h3 className="shelf-title">
+                    <Link to={`/writing/${entry.slug}`}>{entry.title}</Link>
+                  </h3>
+                  <p className="shelf-meta">
+                    {entry.type} · In {entry.language}
+                  </p>
+                </div>
+              </ContentGate>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section id="stack" title="Tech stack" more={{ to: "/about#stack", label: "View the full stack" }}>
+        <TechPanels />
+      </Section>
+
+      <Section id="experience" title="Experience" band="tint" more={{ to: "/about#experience", label: "View all experience" }}>
+        <ExperienceTimeline roles={onHome(experience)} />
+      </Section>
+
+      <Section id="education" title="Education" more={{ to: "/about#education", label: "View education" }}>
+        <EducationList entries={onHome(profile.education)} crestClassName="w-24" />
+        <div className="mt-10">
+          <TestScoreCards />
+        </div>
+      </Section>
+
+      <Section id="certifications" title="Certifications" band="light" more={{ to: "/about#certifications", label: "View all certifications" }}>
+        <ul className="cert-gallery">
+          {onHome(certifications).map((cert) => {
+            const card = (
+              <figure data-tilt className="cert-card">
+                <PlaceholderImage src={cert.image} alt="" aspect="4/3" className="!object-contain" />
+                <figcaption>
+                  <strong>{cert.title}</strong>
+                  <span>
+                    {cert.issuer} · {cert.date}
+                  </span>
+                </figcaption>
+              </figure>
+            );
+            return (
+              <li key={cert.title}>
+                <ContentGate item={cert} title={cert.title}>
+                  {cert.credentialUrl ? (
+                    <a href={cert.credentialUrl} target="_blank" rel="noreferrer" className="block h-full">
+                      {card}
+                    </a>
+                  ) : (
+                    card
+                  )}
+                </ContentGate>
+              </li>
+            );
+          })}
+        </ul>
+      </Section>
+
+      <Section id="contact" title="Contact" more={{ to: "/contact", label: "Open the contact page" }}>
+        <ContactSection groupHeading="h3" />
+      </Section>
+    </div>
   );
 }
 

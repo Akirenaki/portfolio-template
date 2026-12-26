@@ -1,14 +1,15 @@
 import { useEffect } from "react";
 import { profile } from "../data/profile";
 import { experience } from "../data/experience";
-import { awards, certifications, technicalStack, testScores } from "../data/awards";
+import { awards, certifications, technicalStack } from "../data/awards";
 import { PlaceholderImage } from "../components/PlaceholderMedia";
-import { PictureFrame } from "../components/PictureFrame";
+import { EducationList } from "../components/EducationList";
+import { TestScoreCards } from "../components/TestScoreCards";
 import { InfoTooltip } from "../components/InfoTooltip";
 import { ContentGate } from "../components/ContentGate";
 import { LinkedText } from "../components/LinkedText";
 import { useGlobalLocks } from "../components/useGlobalLocks";
-import { buildMeta } from "../lib/seo";
+import { buildMeta, profilePageJsonLd } from "../lib/seo";
 
 const SECTIONS = [
   { id: "stack", label: "Technical stack" },
@@ -24,8 +25,9 @@ const SECTIONS = [
 export function meta() {
   return buildMeta({
     title: "About & Credentials",
-    description: `${profile.roleSummary}. Technical stack, education, test scores, experience, and awards.`,
+    description: `${profile.namePreferred} (${profile.nameLegal}): ${profile.roleSummary}. Education, experience, test scores and awards.`,
     path: "/about",
+    jsonLd: [profilePageJsonLd("/about")],
   });
 }
 
@@ -137,7 +139,7 @@ export function About() {
               rows - there are seven of them, they're supporting evidence
               rather than the main narrative, and the old layout gave each
               one as much vertical space as a whole Experience entry. */}
-          <h3 className="mt-8 text-sm font-medium uppercase tracking-wide text-ink-soft">Certifications</h3>
+          <h3 id="certifications" className="mt-8 text-sm font-medium uppercase tracking-wide text-ink-soft">Certifications</h3>
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
             {certifications.map((c) => {
               const card = (
@@ -181,37 +183,8 @@ export function About() {
         {/* Education - current programme first, then completed courses. */}
         <div id="education" className="mt-16">
           <h2 className="font-display text-2xl font-medium text-ink">Education</h2>
-          <div className="mt-5 flex flex-col gap-8">
-            {profile.education.map((edu) => (
-              <div key={edu.institution} className="flex flex-col gap-4 sm:flex-row">
-                {edu.image && (
-                  <PictureFrame
-                    src={edu.image}
-                    alt={`${edu.institution} crest`}
-                    className="w-36 shrink-0 self-start"
-                  />
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium text-ink">{edu.institution}</p>
-                  <p className="text-sm text-ink-soft">
-                    {edu.degree} · {edu.dateLabel}
-                  </p>
-                  {edu.description && (
-                    <p className="mt-2 text-sm leading-relaxed text-ink-soft">{edu.description}</p>
-                  )}
-                  {edu.bullets && (
-                    <ul className="mt-2 flex flex-col gap-1.5 text-sm leading-relaxed text-ink-soft">
-                      {edu.bullets.map((bullet, i) => (
-                        <li key={i} className="pl-4 -indent-4">
-                          <span className="mr-2 text-blush">–</span>
-                          {bullet}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </div>
-            ))}
+          <div className="mt-5">
+            <EducationList />
           </div>
         </div>
 
@@ -220,44 +193,9 @@ export function About() {
             is hidden from assistive technology. */}
         <div id="test-scores" className="mt-16">
           <h2 className="font-display text-2xl font-medium text-ink">Test scores</h2>
-          <ul className="mt-5 grid gap-4 sm:grid-cols-2">
-            {testScores.map((test) => (
-              <li key={test.name} className="flex flex-col border border-blush/70 bg-surface p-5">
-                <div className="flex items-baseline justify-between gap-3">
-                  <h3 className="font-medium text-ink">{test.name}</h3>
-                  <span className="text-sm text-ink-soft">{test.date}</span>
-                </div>
-                <p className="text-xs text-ink-soft">{test.fullName}</p>
-
-                <p className="mt-4 font-display text-4xl font-medium leading-none text-accent-deep">
-                  {test.value.toFixed(test.decimals)}
-                  <span className="ml-2 text-base font-normal text-ink-soft">
-                    / {test.max.toFixed(test.decimals)}
-                  </span>
-                </p>
-
-                <dl className="mt-5 flex flex-col gap-3 border-t border-blush/70 pt-4 text-sm">
-                  {test.sections.map((section) => (
-                    <div key={section.label}>
-                      <div className="flex items-baseline justify-between gap-3">
-                        <dt className="text-ink-soft">{section.label}</dt>
-                        <dd className="font-medium text-ink">
-                          {section.value.toFixed(section.decimals)}
-                          <span className="font-normal text-ink-soft"> / {section.max.toFixed(section.decimals)}</span>
-                        </dd>
-                      </div>
-                      <div className="mt-1.5 h-1 w-full bg-blush/40" aria-hidden="true">
-                        <div
-                          className="h-full bg-accent-deep"
-                          style={{ width: `${(section.value / section.max) * 100}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </dl>
-              </li>
-            ))}
-          </ul>
+          <div className="mt-5">
+            <TestScoreCards />
+          </div>
         </div>
 
         {/* Experience - genuinely chronological, so a connecting line +

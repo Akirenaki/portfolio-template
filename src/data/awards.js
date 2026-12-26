@@ -15,6 +15,7 @@ export const awards = [
     title: "Example Competition - First Prize",
     issuer: "Example Organising Body",
     date: "Jun 2026",
+    featured: true,
     inCV: true,
     image: "/assets/credentials/award-example-competition.jpg",
     credentialId: "",
@@ -30,6 +31,7 @@ export const awards = [
     title: "Example Scholarship",
     issuer: "Example Foundation",
     date: "Jan 2026",
+    featured: true,
     inCV: true,
     image: "/assets/credentials/award-example-scholarship.jpg",
     credentialId: "",
@@ -50,6 +52,7 @@ export const certifications = [
     title: "Example Certificate in Data Analysis",
     issuer: "Example Learning Platform",
     date: "Jul 2026",
+    featured: true,
     inCV: true,
     image: "/assets/credentials/certification-example.jpg",
     credentialId: "",
@@ -68,6 +71,13 @@ export const certifications = [
 
 // Technical stack for the About page - "daily" vs "worked with".
 export const technicalStack = {
+  // The homepage orbit, spelled as in projects.js. Recommended at most 5
+  // languages, 8 frameworks and 10 tools.
+  orbit: {
+    languages: ["JavaScript", "Python", "SQL"],
+    frameworks: ["React"],
+    tools: ["Node.js", "Tailwind CSS", "pandas"],
+  },
   daily: ["JavaScript", "React", "Git"],
   workedWith: ["Python", "SQL", "Node.js"],
 };
@@ -82,6 +92,7 @@ export const testScores = [
     name: "Example Test",
     fullName: "Example Standardised Test",
     date: "Oct 2026",
+    featured: true,
     inCV: true,
     CVDescription: "",
     value: 1200,

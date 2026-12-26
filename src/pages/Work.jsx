@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { projects, isLive, hasRepo, SCALES } from "../data/projects";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
+import { projects } from "../data/projects";
+import { Chip, FilterChips } from "../components/FilterChips";
+import { useHydrated } from "../lib/useHydrated";
+import { DEFAULT_STATE, EMPTY_SELECTION, GROUPS, SORTS, countFor, defaultDirection, matches, optionsFor, paramsFromState, stateFromParams, visibleProjects } from "../lib/work-filter";
 import { ProjectCard } from "../components/ProjectCard";
 import { buildMeta } from "../lib/seo";
 import { useGlobalLocks } from "../components/useGlobalLocks";
@@ -12,39 +16,6 @@ export function meta() {
     path: "/work",
   });
 }
-
-const yesNo = (flag) => [flag ? "Yes" : "No"];
-const SCALE_RANK = { mini: 0, standard: 1, flagship: 2 };
-
-// One entry per filter group, in display order. `values(project)` returns the
-// values a project has for that group. Options are built from the data in
-// projects.js unless a group has a `fixed` list (which also fixes their order).
-//
-// Scale is the primary filter and stays visible. The remaining filters are
-// tucked behind one disclosure because most visitors start with project size.
-const GROUPS = [
-  {
-    key: "scale",
-    label: "Scale",
-    tier: "main",
-    fixed: Object.values(SCALES).map((s) => s.label),
-    values: (p) => [SCALES[p.scale].label],
-  },
-  { key: "domain", label: "Domain", tier: "main", values: (p) => p.filters.domain },
-  { key: "type", label: "Type", tier: "main", values: (p) => p.filters.type },
-  { key: "framework", label: "Framework", tier: "tech", values: (p) => p.filters.framework },
-  { key: "language", label: "Language", tier: "tech", values: (p) => p.filters.language },
-  { key: "live", label: "Live", tier: "tech", fixed: ["Yes", "No"], values: (p) => yesNo(isLive(p)) },
-  { key: "repo", label: "Repo", tier: "tech", fixed: ["Yes", "No"], values: (p) => yesNo(hasRepo(p)) },
-];
-
-const EMPTY = Object.fromEntries(GROUPS.map((g) => [g.key, []]));
-
-// Within a group the selected options combine with OR (Astronomy or Physics);
-// across groups they combine with AND (Astronomy and a Flagship). An empty
-// group does not restrict anything.
-const matchesGroup = (project, group, selected) =>
-  selected.length === 0 || group.values(project).some((v) => selected.includes(v));
 
 function FilterIcon({ className = "h-3.5 w-3.5" }) {
   return (
@@ -62,54 +33,47 @@ function CloseIcon({ className = "h-3 w-3" }) {
   );
 }
 
+const scaleChip = (active) =>
+  `inline-flex items-center rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+    active
+      ? "bg-accent-deep text-paper shadow-xs"
+      : "border border-blush/70 bg-surface/80 text-ink-soft hover:border-accent-deep hover:text-accent-deep"
+  }`;
+
 export function Work() {
   const { onRead } = useGlobalLocks();
-  const [selected, setSelected] = useState(EMPTY);
   const [panelOpen, setPanelOpen] = useState(false);
-  const [orderBy, setOrderBy] = useState("scale");
-  const [sortDirection, setSortDirection] = useState("desc");
+  const [params] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const hydrated = useHydrated();
 
   useEffect(() => {
     onRead("work", "work");
   }, [onRead]);
 
-  const options = useMemo(
-    () =>
-      Object.fromEntries(
-        GROUPS.map((g) => [
-          g.key,
-          g.fixed ?? Array.from(new Set(projects.flatMap(g.values))).sort((a, b) => a.localeCompare(b)),
-        ]),
-      ),
-    [],
-  );
+  const options = useMemo(() => optionsFor(projects), []);
+  // The address bar is the only source of truth for filters and order.
+  const state = hydrated ? stateFromParams(params, options) : DEFAULT_STATE;
+  const { selected, orderBy, direction: sortDirection } = state;
+  const commit = (change) => {
+    const query = paramsFromState({ ...state, ...change }).toString();
+    navigate({ pathname: location.pathname, search: query ? `?${query}` : "", hash: location.hash }, { replace: true, preventScrollReset: true });
+  };
 
-  const matches = (project, skipKey) =>
-    GROUPS.every((g) => g.key === skipKey || matchesGroup(project, g, selected[g.key]));
-
-  const visible = projects.filter((p) => matches(p)).sort((a, b) => {
-    const comparison = orderBy === "title"
-      ? a.title.localeCompare(b.title)
-      : SCALE_RANK[a.scale] - SCALE_RANK[b.scale];
-    return comparison * (sortDirection === "desc" ? -1 : 1) ||
-      (orderBy === "title" ? 0 : a.title.localeCompare(b.title));
-  });
+  const visible = visibleProjects(projects, state);
   const activeCount = GROUPS.reduce((n, g) => n + selected[g.key].length, 0);
-  const secondaryActiveCount = GROUPS.filter((g) => g.key !== "scale").reduce(
-    (n, g) => n + selected[g.key].length,
-    0,
-  );
-
-  const countFor = (group, option) =>
-    projects.filter((p) => matches(p, group.key) && group.values(p).includes(option)).length;
+  const secondaryActiveCount = activeCount - selected.scale.length;
 
   const toggle = (key, option) =>
-    setSelected((prev) => ({
-      ...prev,
-      [key]: prev[key].includes(option) ? prev[key].filter((o) => o !== option) : [...prev[key], option],
-    }));
+    commit({
+      selected: {
+        ...selected,
+        [key]: selected[key].includes(option) ? selected[key].filter((o) => o !== option) : [...selected[key], option],
+      },
+    });
 
-  const allScaleCount = projects.filter((p) => matches(p, "scale")).length;
+  const allScaleCount = projects.filter((p) => matches(p, selected, "scale")).length;
 
   const activeFilters = Object.entries(selected).flatMap(([groupKey, values]) => {
     const group = GROUPS.find((g) => g.key === groupKey);
@@ -138,14 +102,11 @@ export function Work() {
 
         <div className="mt-6 flex flex-wrap items-center gap-2" role="group" aria-label="Order projects">
           <span className="mr-1 text-xs font-medium uppercase tracking-wide text-ink-soft">Order by:</span>
-          {[{ id: "scale", label: "Scale" }, { id: "title", label: "Title" }].map((option) => (
+          {SORTS.map((option) => (
             <button
               key={option.id}
               type="button"
-              onClick={() => {
-                setOrderBy(option.id);
-                setSortDirection(option.id === "title" ? "asc" : "desc");
-              }}
+              onClick={() => commit({ orderBy: option.id, direction: defaultDirection(option.id) })}
               aria-pressed={orderBy === option.id}
               className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                 orderBy === option.id
@@ -158,7 +119,7 @@ export function Work() {
           ))}
           <button
               type="button"
-              onClick={() => setSortDirection((direction) => direction === "desc" ? "asc" : "desc")}
+              onClick={() => commit({ direction: sortDirection === "desc" ? "asc" : "desc" })}
               aria-label={`Sort direction: ${sortDirection === "desc" ? "descending" : "ascending"}`}
               aria-pressed={sortDirection === "desc"}
               className="rounded-full border border-blush/70 bg-surface/80 px-3 py-1 text-xs font-medium text-ink-soft transition-colors hover:border-accent-deep hover:text-accent-deep"
@@ -171,41 +132,31 @@ export function Work() {
         <div className="mt-8 border-y border-blush/70 py-4" role="group" aria-label="Filter projects">
           <div className="flex flex-wrap items-center justify-between gap-3">
             {/* Primary Scale Filter */}
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by scale">
-              <span className="mr-1 text-xs font-medium uppercase tracking-wide text-ink-soft">Scale:</span>
-              <button
-                type="button"
-                onClick={() => setSelected((prev) => ({ ...prev, scale: [] }))}
-                aria-pressed={selected.scale.length === 0}
-                className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                  selected.scale.length === 0
-                    ? "bg-accent-deep text-paper shadow-xs"
-                    : "border border-blush/70 bg-surface/80 text-ink-soft hover:border-accent-deep hover:text-accent-deep"
-                }`}
-              >
-                <span>All</span>
-                <span className="ml-1 text-[11px] opacity-70">{allScaleCount}</span>
-              </button>
-              {options.scale.map((scaleLabel) => {
-                const active = selected.scale.includes(scaleLabel);
-                const count = countFor(GROUPS[0], scaleLabel);
-                return (
+            <div className="min-w-0 basis-full sm:basis-0 sm:grow">
+              <FilterChips label="Scale" revision={location.search}>
+                <Chip value="all" selected>
                   <button
-                    key={scaleLabel}
                     type="button"
-                    onClick={() => toggle("scale", scaleLabel)}
-                    aria-pressed={active}
-                    className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                      active
-                        ? "bg-accent-deep text-paper shadow-xs"
-                        : "border border-blush/70 bg-surface/80 text-ink-soft hover:border-accent-deep hover:text-accent-deep"
-                    }`}
+                    onClick={() => commit({ selected: { ...selected, scale: [] } })}
+                    aria-pressed={selected.scale.length === 0}
+                    className={scaleChip(selected.scale.length === 0)}
                   >
-                    <span>{scaleLabel}</span>
-                    <span className="ml-1 text-[11px] opacity-70">{count}</span>
+                    <span>All</span>
+                    <span className="ml-1 text-[11px] opacity-70">{allScaleCount}</span>
                   </button>
-                );
-              })}
+                </Chip>
+                {options.scale.map((scaleLabel) => {
+                  const active = selected.scale.includes(scaleLabel);
+                  return (
+                    <Chip key={scaleLabel} value={scaleLabel} selected={active}>
+                      <button type="button" onClick={() => toggle("scale", scaleLabel)} aria-pressed={active} className={scaleChip(active)}>
+                        <span>{scaleLabel}</span>
+                        <span className="ml-1 text-[11px] opacity-70">{countFor(projects, "scale", scaleLabel, selected)}</span>
+                      </button>
+                    </Chip>
+                  );
+                })}
+              </FilterChips>
             </div>
 
             {/* Toggle More Filters */}
@@ -233,50 +184,41 @@ export function Work() {
             </div>
           </div>
 
-          {/* Expandable secondary filter drawer */}
-          {panelOpen && (
-            <div
-              id="work-secondary-filters"
-              className="mt-4 flex flex-col gap-3.5 rounded-2xl border border-blush/60 bg-surface/80 p-4 shadow-xs md:p-5"
-            >
-              {secondaryGroups.map((group) => {
-                const groupOptions = options[group.key].filter(
-                  (opt) => countFor(group, opt) > 0 || selected[group.key].includes(opt),
-                );
-                if (groupOptions.length === 0) return null;
-
-                return (
-                  <fieldset key={group.key} className="grid gap-2 sm:grid-cols-[5.5rem_1fr] sm:items-baseline">
-                    <legend className="contents">
-                      <span className="text-xs font-medium uppercase tracking-wide text-ink-soft">{group.label}</span>
-                    </legend>
-                    <div className="flex flex-wrap gap-1.5">
-                      {groupOptions.map((option) => {
-                        const active = selected[group.key].includes(option);
-                        const count = countFor(group, option);
-                        return (
-                          <button
-                            key={option}
-                            type="button"
-                            onClick={() => toggle(group.key, option)}
-                            aria-pressed={active}
-                            className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs transition-colors ${
-                              active
-                                ? "border-accent-deep bg-accent-deep font-medium text-paper shadow-xs"
-                                : "border-blush/70 bg-white/70 text-ink-soft hover:border-accent-deep hover:text-accent-deep"
-                            }`}
-                          >
-                            <span>{option}</span>
-                            <span className="ml-1 text-[11px] opacity-60">{count}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </fieldset>
-                );
-              })}
-            </div>
-          )}
+          {/* Secondary filters. Always in the page; shown without JavaScript. */}
+          <noscript>
+            <style>{"#work-secondary-filters{display:flex!important}"}</style>
+          </noscript>
+          <div
+            id="work-secondary-filters"
+            className={`${panelOpen ? "flex" : "hidden"} mt-4 flex-col gap-3.5 rounded-2xl border border-blush/60 bg-surface/80 p-4 shadow-xs md:p-5`}
+          >
+            {secondaryGroups.map((group) => {
+              const groupOptions = options[group.key]
+                .map((option) => ({ option, count: countFor(projects, group.key, option, selected), active: selected[group.key].includes(option) }))
+                .filter(({ count, active }) => count > 0 || active);
+              return (
+                <FilterChips key={group.key} label={group.label} revision={location.search}>
+                  {groupOptions.map(({ option, count, active }) => (
+                    <Chip key={option} value={option} selected={active}>
+                      <button
+                        type="button"
+                        onClick={() => toggle(group.key, option)}
+                        aria-pressed={active}
+                        className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs transition-colors ${
+                          active
+                            ? "border-accent-deep bg-accent-deep font-medium text-paper shadow-xs"
+                            : "border-blush/70 bg-white/70 text-ink-soft hover:border-accent-deep hover:text-accent-deep"
+                        }`}
+                      >
+                        <span>{option}</span>
+                        <span className="ml-1 text-[11px] opacity-60">{count}</span>
+                      </button>
+                    </Chip>
+                  ))}
+                </FilterChips>
+              );
+            })}
+          </div>
 
           {/* Active filter chips */}
           {activeFilters.length > 0 && (
@@ -298,7 +240,7 @@ export function Work() {
               ))}
               <button
                 type="button"
-                onClick={() => setSelected(EMPTY)}
+                onClick={() => commit({ selected: EMPTY_SELECTION })}
                 className="ml-1 text-xs text-accent-deep underline-offset-2 hover:underline"
               >
                 Clear all
@@ -314,7 +256,7 @@ export function Work() {
             {activeCount > 0 && activeFilters.length === 0 && (
               <button
                 type="button"
-                onClick={() => setSelected(EMPTY)}
+                onClick={() => commit({ selected: EMPTY_SELECTION })}
                 className="text-accent-deep underline-offset-2 hover:underline"
               >
                 Clear filters

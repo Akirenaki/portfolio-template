@@ -1,14 +1,16 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { SECTIONS, NOTES_SECTION, writing } from "../data/writing";
 import { WritingCard } from "../components/WritingCard";
 import { NoteItem } from "../components/NoteItem";
 import { TagLabel } from "../components/TagLabel";
-import { CATEGORIES, EMPTY_SELECTION, countFor, matches, paramsFromSelection, selectionCount, selectionFromParams, categoriesFromParams, usedFilterTree } from "../lib/writing-filter";
+import { CATEGORIES, EMPTY_SELECTION, countFor, matches, paramsFromSelection, selectionCount, selectionFromParams, categoriesFromParams, orderedNodes, usedFilterTree } from "../lib/writing-filter";
 import { FACETS, TAGS_BY_ID } from "../data/writing-taxonomy";
 import { InfoTooltip } from "../components/InfoTooltip";
 import { WritingEmblem } from "../components/WritingEmblem";
 import { notes } from "../lib/notes";
+import { Chip, ChipFamily, FilterChips } from "../components/FilterChips";
+import { useHydrated } from "../lib/useHydrated";
 import { buildMeta } from "../lib/seo";
 
 // One heading block per section: a heavy rule, then the plain name, its emblem, the
@@ -49,6 +51,9 @@ function FilterIcon() {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>;
 }
 
+const chipClass = (on) => `rounded-full border px-2.5 py-1 text-xs ${on ? "border-accent-deep bg-accent-deep text-paper" : "border-blush/70 bg-white/70 text-ink-soft"}`;
+const categoryClass = (on) => `rounded-full px-3 py-1 text-xs ${on ? "bg-accent-deep text-paper" : "border border-blush/70 text-ink-soft"}`;
+
 export function Writing() {
   const [params] = useSearchParams();
   const location = useLocation();
@@ -56,8 +61,7 @@ export function Writing() {
   const [panelOpen, setPanelOpen] = useState(false);
   const [orderBy, setOrderBy] = useState("last-edited");
   const [sortDirection, setSortDirection] = useState("desc");
-  const [hydrated, setHydrated] = useState(false);
-  useEffect(() => { setHydrated(true); }, []);
+  const hydrated = useHydrated();
   const categories = hydrated ? categoriesFromParams(params) : [];
   const selected = hydrated ? selectionFromParams(params, categories) : EMPTY_SELECTION;
   const activeCategories = categories.length ? categories : CATEGORIES;
@@ -87,9 +91,9 @@ export function Writing() {
   // matches everything under it; choosing a child narrows to that child.
   const renderTagNode = (facet, { tag, children }) => {
     const on = selected[facet.key]?.includes(tag.id) ?? false;
-    const chip = <button key={tag.id} type="button" onClick={() => toggleFacet(facet.key, tag.id)} aria-pressed={on} className={`rounded-full border px-2.5 py-1 text-xs ${on ? "border-accent-deep bg-accent-deep text-paper" : "border-blush/70 bg-white/70 text-ink-soft"}`}><TagLabel tag={tag} /> <span className="ml-1 opacity-60">{countFor(facet, tag.id, selected)}</span></button>;
+    const chip = <Chip key={tag.id} value={tag.id} selected={on}><button type="button" onClick={() => toggleFacet(facet.key, tag.id)} aria-pressed={on} className={chipClass(on)}><TagLabel tag={tag} /> <span className="ml-1 opacity-60">{countFor(facet, tag.id, selected)}</span></button>{children.length > 0 && <span aria-hidden="true" className="text-xs text-ink-soft">›</span>}</Chip>;
     if (!children.length) return chip;
-    return <div key={tag.id} className="flex basis-full flex-wrap items-center gap-1.5">{chip}<span aria-hidden="true" className="text-xs text-ink-soft">›</span>{children.map((child) => renderTagNode(facet, child))}</div>;
+    return <ChipFamily key={tag.id}>{chip}{children.map((child) => renderTagNode(facet, child))}</ChipFamily>;
   };
   const activeItems = FACETS.flatMap((facet) => (selected[facet.key] ?? []).map((id) => ({ facet, id, tag: TAGS_BY_ID.get(id) })));
   const jump = (category) => {
@@ -112,13 +116,14 @@ export function Writing() {
     {!noteOnly && <div className="mt-6 flex flex-wrap items-center gap-2" role="group" aria-label="Order writing"><span className="mr-1 text-xs font-medium uppercase tracking-wide text-ink-soft">Order by:</span>{ORDER_OPTIONS.map((option) => <button key={option.id} type="button" onClick={() => { setOrderBy(option.id); setSortDirection(DEFAULT_DIRECTIONS[option.id]); }} aria-pressed={orderBy === option.id} className={`rounded-full px-3 py-1 text-xs font-medium ${orderBy === option.id ? "bg-accent-deep text-paper" : "border border-blush/70 bg-surface/80 text-ink-soft"}`}>{option.label}</button>)}<button type="button" onClick={() => setSortDirection((direction) => direction === "desc" ? "asc" : "desc")} aria-label={`Sort direction: ${sortDirection === "desc" ? "descending" : "ascending"}`} aria-pressed={sortDirection === "desc"} className="rounded-full border border-blush/70 bg-surface/80 px-3 py-1 text-xs font-medium text-ink-soft">{sortDirection === "desc" ? "Descending ↓" : "Ascending ↑"}</button><InfoTooltip content="“Content last edited” is the date the file was last committed to the site’s repository, not necessarily the date the content itself was last changed."><span className="text-xs text-ink-soft underline decoration-dotted underline-offset-4">About this date</span></InfoTooltip></div>}
 
     <div className="mt-6 border-y border-blush/70 py-4" role="group" aria-label="Filter writing">
-      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by category"><span className="mr-1 text-xs font-medium uppercase tracking-wide text-ink-soft">Filter by category:</span>
-        <button type="button" onClick={() => commit(EMPTY_SELECTION, [])} aria-pressed={categories.length === 0} className={`rounded-full px-3 py-1 text-xs ${categories.length === 0 ? "bg-accent-deep text-paper" : "border border-blush/70 text-ink-soft"}`}>All <span className="ml-1 opacity-70">{writing.filter((x) => matches(x, selected)).length + notesMatch.length}</span></button>
-        {CATEGORIES.map((category) => <button key={category} type="button" onClick={() => commit(selected, categoryCount(category))} aria-pressed={categories.includes(category)} className={`rounded-full px-3 py-1 text-xs ${categories.includes(category) ? "bg-accent-deep text-paper" : "border border-blush/70 text-ink-soft"}`}>{CATEGORY_INFO[category].label} <span className="ml-1 opacity-70">{countCategory(category)}</span></button>)}
-      </div>
+      <FilterChips label="Category" revision={location.search}>
+        <Chip value="all" selected><button type="button" onClick={() => commit(EMPTY_SELECTION, [])} aria-pressed={categories.length === 0} className={categoryClass(categories.length === 0)}>All <span className="ml-1 opacity-70">{writing.filter((x) => matches(x, selected)).length + notesMatch.length}</span></button></Chip>
+        {CATEGORIES.map((category) => <Chip key={category} value={category} selected={categories.includes(category)}><button type="button" onClick={() => commit(selected, categoryCount(category))} aria-pressed={categories.includes(category)} className={categoryClass(categories.includes(category))}>{CATEGORY_INFO[category].label} <span className="ml-1 opacity-70">{countCategory(category)}</span></button></Chip>)}
+      </FilterChips>
       {!noteOnly && facets.length > 0 && <>
         <div className="mt-3"><button type="button" onClick={() => setPanelOpen((v) => !v)} aria-expanded={panelOpen} aria-controls="writing-filter-drawer" className="inline-flex items-center gap-1.5 rounded-full border border-blush/70 px-3 py-1 text-xs text-ink-soft"><FilterIcon /> Filters <span>{selectionCount(selected) ? `(${selectionCount(selected)})` : ""}</span><span aria-hidden="true">{panelOpen ? "▲" : "▼"}</span></button></div>
-        {panelOpen && <div id="writing-filter-drawer" className="mt-4 flex flex-col gap-3 rounded-2xl border border-blush/60 bg-surface/80 p-4">{facets.map((facet) => <fieldset key={facet.key} className="grid gap-2 sm:grid-cols-[6rem_1fr] sm:items-baseline"><legend className="contents"><span className="text-xs font-medium uppercase tracking-wide text-ink-soft">{facet.label}</span></legend><div className="flex flex-wrap gap-1.5">{facet.groups.flatMap((group) => group.tree.map((node) => renderTagNode(facet, node)))}</div></fieldset>)}</div>}
+        <noscript><style>{"#writing-filter-drawer{display:flex!important}"}</style></noscript>
+        <div id="writing-filter-drawer" className={`${panelOpen ? "flex" : "hidden"} mt-4 flex-col gap-3 rounded-2xl border border-blush/60 bg-surface/80 p-4`}>{facets.map((facet) => <FilterChips key={facet.key} label={facet.label} revision={location.search}>{orderedNodes(facet).map((node) => renderTagNode(facet, node))}</FilterChips>)}</div>
         {activeItems.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs"><span className="text-ink-soft">Applied:</span>{activeItems.map(({ facet, id, tag }) => <button key={id} type="button" onClick={() => toggleFacet(facet.key, id)} className="rounded-full border border-blush px-2.5 py-0.5"><span className="text-ink-soft">{facet.label}:</span> {tag.label} ×</button>)}<button type="button" onClick={() => commit(EMPTY_SELECTION)} className="text-accent-deep underline">Clear filters</button></div>}
         <p className="mt-2 text-xs text-ink-soft" role="status">Showing {visible.length + (activeCategories.includes("notes") ? notesMatch.length : 0)} of {writing.length + (activeCategories.includes("notes") ? notes.length : 0)} entries</p>
       </>}

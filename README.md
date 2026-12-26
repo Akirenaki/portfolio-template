@@ -40,6 +40,9 @@ All of your content lives in a few places; the components and styling need no ed
 
 The files in `src/data/` start with comments that explain every field.
 
+The filters on `/work` are kept in the address
+(`/work?framework=react&language=sql`), so a filtered view can be shared.
+
 Search needs no setup. The navbar search indexes whatever is in `src/data/` and
 `src/writing/` automatically, shows locked items by title only, and never indexes
 contact details or the floating guide's questions.

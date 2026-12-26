@@ -35,7 +35,8 @@
 // To add a new facet, add an object to FACETS. Nothing else in the code names a
 // facet: the filter, the entry-page tag list and the URL parameters are all
 // built from this array. Tags nobody uses yet are simply not shown on /writing.
-// Tag order here is the display order.
+// Tag order here is the display order for hierarchical facets (Genre); flat
+// facets are listed by how many entries use each tag.
 
 export const FACETS = [
   {

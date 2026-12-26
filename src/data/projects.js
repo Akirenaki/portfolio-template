@@ -9,6 +9,13 @@
 //   filters.type      what kind of thing it is (web app, prototype, ...); can have several
 //   filters.framework frameworks / orchestration libraries it is built on
 //   filters.language  programming languages it is written in
+//   filters.tool      software, libraries and services it uses. Methods (field
+//                     research, electrostatics, ...) stay in `stack` only, as do
+//                     SQL databases (PostgreSQL, SQLite, MySQL): the SQL
+//                     language tag covers them. Git is left out.
+//   A name belongs to exactly one of framework, language and tool. Every tool,
+//   and every name on technicalStack.orbit (data/awards.js), is also spelled
+//   the same way in `stack`; `npm run homepage` warns when they disagree.
 //   Live comes from links.demo; Repo comes from links.repo or sourceCodes
 //   (see isLive / hasRepo below), so the filters match the visible links.
 //   links             { repo, demo, presentation, document, video }; each is an https URL
@@ -23,6 +30,8 @@
 // its options from whatever values appear here.
 //
 // Optional fields:
+//   homepageMotif  the drawing the homepage pairs with the project; one of
+//              HOMEPAGE_MOTIFS below. Leave it out for no motif.
 //   highlight  one line of recognition shown on the card ("Top 5 finalist ...")
 //   scaleNote  one line on the case-study page about why the project is that size
 //   readFirst  optional lock requirements for its card and case study. See
@@ -59,6 +68,9 @@ export const SCALES = {
   },
 };
 
+// trajectory: Starship V3. light-cone: Project Cherenkov. cross-match: Taraka Sutra.
+export const HOMEPAGE_MOTIFS = ["trajectory", "light-cone", "cross-match"];
+
 export const projects = [
   {
     slug: "example-flagship-project",
@@ -76,15 +88,18 @@ export const projects = [
       domain: ["Education", "Data Science"],
       type: ["Web App"],
       framework: ["React"],
-      language: ["JavaScript"],
+      language: ["JavaScript", "SQL"],
+      tool: ["Node.js", "Tailwind CSS"],
     },
+    // Optional homepage drawing: one of HOMEPAGE_MOTIFS.
+    homepageMotif: "trajectory",
     featured: true,
     priority: true,
     links: { repo: "https://github.com/your-username/example-flagship-project", demo: null, presentation: null, document: null, video: null },
     summary:
       "A placeholder summary: say what the project is and what problem it addresses, in a few sentences. This text is also the page's meta description.",
     stack: {
-      visible: ["React", "JavaScript", "Node.js"],
+      visible: ["React", "JavaScript", "SQL", "Node.js"],
       hidden: ["Tailwind CSS", "PostgreSQL"],
     },
     caseStudy: [
@@ -116,7 +131,9 @@ export const projects = [
       type: ["Data Analysis"],
       framework: [],
       language: ["Python"],
+      tool: ["pandas"],
     },
+    homepageMotif: "cross-match",
     featured: false,
     priority: false,
     links: { repo: null, demo: null, presentation: null, document: null, video: null },
@@ -140,6 +157,7 @@ export const projects = [
       type: ["Prototype"],
       framework: [],
       language: ["JavaScript"],
+      tool: [],
     },
     featured: false,
     priority: false,

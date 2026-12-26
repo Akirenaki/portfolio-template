@@ -10,6 +10,8 @@ import { getProjectSourceCodes } from "../data/projects";
 // as curated rather than a uniform card kit - see Home.jsx / Work.jsx.
 export function ProjectCard({ project, size = "md" }) {
   const isLarge = size === "lg";
+  // "panel": the homepage's full-width stacked card, image beside the text.
+  const isPanel = size === "panel";
   // Minis get a shorter banner and a slightly smaller title so they read as
   // lighter than the flagship and standard cards beside them.
   const isMini = project.scale === "mini";
@@ -17,14 +19,15 @@ export function ProjectCard({ project, size = "md" }) {
   return (
     <ContentGate item={project} title={project.title} className={isLarge ? "md:col-span-2" : ""}>
     <article
-      className={`group flex flex-col overflow-hidden border border-blush bg-surface transition-colors hover:border-accent-deep ${
+      data-tilt={isPanel || undefined}
+      className={`${isPanel ? "work-panel " : ""}group flex flex-col overflow-hidden border border-blush bg-surface transition-colors hover:border-accent-deep ${
         isLarge ? "md:col-span-2" : ""
       }`}
     >
-      <Link to={`/work/${project.slug}`} className="block">
+      <Link to={`/work/${project.slug}`} className={isPanel ? "work-panel-media block" : "block"}>
         <ProjectMedia
           project={project}
-          aspect={isLarge || isMini ? "21/9" : "16/9"}
+          aspect={isLarge || isMini || isPanel ? "21/9" : "16/9"}
         />
       </Link>
 
@@ -37,7 +40,7 @@ export function ProjectCard({ project, size = "md" }) {
           <span className="text-right text-xs text-ink-soft">{project.role}</span>
         </div>
 
-        <h3 className={`font-display font-medium text-ink ${isLarge ? "text-2xl" : isMini ? "text-lg" : "text-xl"}`}>
+        <h3 className={`font-display font-medium text-ink ${isLarge || isPanel ? "text-2xl" : isMini ? "text-lg" : "text-xl"}`}>
           <Link to={`/work/${project.slug}`} className="hover:text-accent-deep">
             {project.title}
           </Link>
@@ -45,7 +48,7 @@ export function ProjectCard({ project, size = "md" }) {
 
         {project.highlight && <p className="text-sm font-medium text-accent-deep">{project.highlight}</p>}
 
-        <p className="text-sm leading-relaxed text-ink-soft"><LinkedText text={project.summary} /></p>
+        <p className={`text-sm leading-relaxed text-ink-soft ${isPanel ? "work-panel-summary" : ""}`}><LinkedText text={project.summary} /></p>
 
         <div className="mt-1">
           <TechStack visible={project.stack.visible} hidden={project.stack.hidden} />

@@ -30,7 +30,7 @@ export const filterIdsInFacet = (entry, facet) => [...new Set(tagIdsInFacet(entr
 export const selectionCount = (selection) => FACETS.reduce((n, f) => n + (selection[f.key]?.length ?? 0), 0);
 const matchesFacet = (entry, facet, selection) => (selection[facet.key]?.length ?? 0) === 0 || filterIdsInFacet(entry, facet).some((id) => selection[facet.key].includes(id));
 export const matches = (entry, selection, skipKey) => FACETS.every((facet) => facet.key === skipKey || matchesFacet(entry, facet, selection));
-export const countFor = (facet, tagId, selection) => writing.filter((w) => matches(w, selection, facet.key) && filterIdsInFacet(w, facet).includes(tagId)).length;
+export const countFor = (facet, tagId, selection, entries = writing) => entries.filter((w) => matches(w, selection, facet.key) && filterIdsInFacet(w, facet).includes(tagId)).length;
 
 // Arranges tags (in taxonomy order) into nested { tag, children } nodes by their
 // `parent`. When there is exactly one top-level node and it has children, that node
@@ -50,9 +50,9 @@ export function buildTagTree(tags) {
 // The filter drawer's contents for the chosen categories: each facet's groups
 // reduced to the tags in use (a tag is in use if an entry lists it or one of its
 // descendants), with the nested `tree` the drawer renders.
-export function usedFilterTree(categories = []) {
+export function usedFilterTree(categories = [], entries = writing) {
   const enabled = new Set(categories.length ? categories : ["academic", "creative"]);
-  const used = new Set(writing.flatMap((w) => FACETS.flatMap((f) => filterIdsInFacet(w, f))));
+  const used = new Set(entries.flatMap((w) => FACETS.flatMap((f) => filterIdsInFacet(w, f))));
   return FACETS.filter((facet) => facet.categories.some((c) => enabled.has(c))).map((facet) => ({
     ...facet,
     groups: facet.groups
@@ -62,4 +62,14 @@ export function usedFilterTree(categories = []) {
       })
       .filter((group) => group.tags.length),
   })).filter((facet) => facet.groups.length);
+}
+
+// The chips of one facet, in drawing order. A flat facet leads with the tags on
+// most entries, then by name. A facet with parents and children keeps the
+// taxonomy's order, so each family stays together.
+export function orderedNodes(facet, entries = writing) {
+  const nodes = facet.groups.flatMap((group) => group.tree);
+  if (facet.groups.some((group) => group.tags.some((tag) => tag.parent))) return nodes;
+  const count = new Map(nodes.map(({ tag }) => [tag.id, countFor(facet, tag.id, EMPTY_SELECTION, entries)]));
+  return [...nodes].sort((a, b) => count.get(b.tag.id) - count.get(a.tag.id) || a.tag.label.localeCompare(b.tag.label));
 }

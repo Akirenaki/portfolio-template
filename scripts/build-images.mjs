@@ -189,6 +189,21 @@ async function processImage(srcPath) {
   return { name: relPath, skipped: false, fallbackExt: "jpg", fallbackInfo: jpgInfo, webpInfo };
 }
 
+// The homepage award showcase shows certificates large, so each one also gets a
+// "-full" pair at the source's own width.
+async function processFullAward(srcPath) {
+  const relPath = srcPath.slice(SRC_ROOT.length + 1).replaceAll("\\", "/");
+  if (!/^credentials\/award-/.test(relPath)) return;
+  const base = join(OUT_ROOT, dirname(relPath), `${basename(relPath, extname(relPath))}-full`);
+  if (!(await isStale(srcPath, [`${base}.jpg`, `${base}.webp`]))) return;
+  await mkdir(dirname(base), { recursive: true });
+  const pipeline = sharp(srcPath).flatten({ background: "#ffffff" });
+  await Promise.all([
+    pipeline.clone().jpeg({ quality: JPEG_QUALITY, mozjpeg: true }).toFile(`${base}.jpg`),
+    pipeline.clone().webp({ quality: WEBP_QUALITY }).toFile(`${base}.webp`),
+  ]);
+}
+
 async function copyVector(srcPath) {
   const relPath = srcPath.slice(SRC_ROOT.length + 1).replaceAll("\\", "/");
   const outPath = join(OUT_ROOT, relPath);
@@ -298,6 +313,7 @@ async function buildFavicons(images) {
 
 async function main() {
   const images = await collectImages(SRC_ROOT);
+  await Promise.all(images.map(processFullAward));
   const results = await Promise.all(images.map(processImage));
 
   const processed = results.filter((r) => !r.skipped);
