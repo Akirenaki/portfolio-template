@@ -14,7 +14,7 @@ export function Layout() {
   const closeSearch = useCallback(() => setSearchOpen(false), []);
   return (
     <div className="relative flex min-h-screen flex-col">
-      <div className="pointer-events-none fixed inset-0 z-0 print:hidden">
+      <div className="star-field pointer-events-none fixed inset-0 z-0 print:hidden">
         <ConstellationField className="h-full w-full" speed={prefs.starfieldSpeed} />
       </div>
       <div className="relative z-10 flex min-h-screen flex-col">

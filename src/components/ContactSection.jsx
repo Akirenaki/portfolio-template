@@ -43,6 +43,8 @@ export function ContactSection({ heading = null, groupHeading: Group = "h2" }) {
 
       if (res.ok) {
         setStatus("success");
+        // Lets the homepage react (HydraRail); nothing else depends on it.
+        window.dispatchEvent(new Event("contact:sent"));
         setForm({ name: "", email: "", message: "" });
       } else {
         setStatus("error");

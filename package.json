@@ -24,7 +24,8 @@
     "pdfs": "node scripts/build-pdfs.mjs"
   },
   "dependencies": {
-    "framer-motion": "^13.2.0",
+    "@gsap/react": "^2.1.2",
+    "gsap": "^3.15.1",
     "isbot": "^5",
     "marked": "^18.1.1",
     "minisearch": "^7.2.0",

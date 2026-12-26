@@ -4,6 +4,7 @@ import { TechStack } from "./TechStack";
 import { ScaleBadge } from "./ScaleBadge";
 import { ContentGate } from "./ContentGate";
 import { LinkedText } from "./LinkedText";
+import { Motif } from "./home/motifs";
 import { getProjectSourceCodes } from "../data/projects";
 
 // size="lg" is used for exactly one featured slot per row so the grid reads
@@ -20,7 +21,7 @@ export function ProjectCard({ project, size = "md" }) {
     <ContentGate item={project} title={project.title} className={isLarge ? "md:col-span-2" : ""}>
     <article
       data-tilt={isPanel || undefined}
-      className={`${isPanel ? "work-panel " : ""}group flex flex-col overflow-hidden border border-blush bg-surface transition-colors hover:border-accent-deep ${
+      className={`${isPanel ? "work-panel relative " : ""}group flex flex-col overflow-hidden border border-blush bg-surface transition-colors hover:border-accent-deep ${
         isLarge ? "md:col-span-2" : ""
       }`}
     >
@@ -31,7 +32,8 @@ export function ProjectCard({ project, size = "md" }) {
         />
       </Link>
 
-      <div className="flex flex-1 flex-col gap-3 p-6">
+      <div className="relative isolate flex flex-1 flex-col gap-3 p-6">
+        {isPanel && <Motif name={project.homepageMotif} />}
         <div className="flex items-baseline justify-between gap-3">
           <span className="flex items-center gap-2 text-xs text-ink-soft">
             <ScaleBadge scale={project.scale} />

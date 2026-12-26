@@ -1,7 +1,11 @@
-// Technologies orbiting a core, with the GitHub panel beside them. The GitHub
-// figures are written at build time (scripts/fetch-github.mjs); with no file,
-// there is no panel.
-import { technicalStack } from "../../data/awards";
+// The homepage's tech stack: three orbits (languages, frameworks, tools), then
+// the GitHub panels. The orbit is one list per ring; home.css lays the lists
+// out as orbits where there is room and as rows of chips where there is not.
+// The GitHub figures are written at build time (scripts/fetch-github.mjs); with
+// no file, there is no panel.
+import { useState } from "react";
+import { Link } from "react-router";
+import { orbitRings } from "../../lib/tools";
 
 const snapshot = Object.values(
   import.meta.glob("../../data/generated/github.json", { eager: true, import: "default" })
@@ -10,17 +14,73 @@ const snapshot = Object.values(
 const LANGUAGE_COLOURS = ["#b23e82", "#5f7ac5", "#8a5cc4", "#e08bb8", "#3b3f8c", "#4f9a94"];
 const LEVEL_WORDS = ["No", "Few", "Some", "Many", "Most"];
 
-function Orbit() {
-  const items = technicalStack.daily.flatMap((name) => name.split(" / "));
+// Orbit radii in px, inner to outer. Kepler's third law gives the periods:
+// T is proportional to r^1.5, so 12s at 90px is about 31s and 56s further out.
+const RINGS = {
+  languages: { label: "Languages", radius: 90, start: -90 },
+  frameworks: { label: "Frameworks", radius: 170, start: -68 },
+  tools: { label: "Tools", radius: 250, start: -76 },
+};
+const period = (radius) => 12 * (radius / RINGS.languages.radius) ** 1.5;
+
+// x and y are separate elements, each swinging as a sine wave, so the path is
+// an ellipse (a circle seen at an angle) animated with transforms only. A
+// negative delay puts each body at its phase; with motion off, the same phase
+// places it through cos() and sin().
+function Body({ item, phase, seconds }) {
+  const delay = (degrees) => `${-(((degrees % 360) + 360) % 360 / 360) * seconds}s`;
   return (
-    // Focusable so keyboard users can stop the movement too.
-    <ul className="orbit" tabIndex={0} aria-label="Most used technologies">
-      {items.map((name, i) => (
-        <li key={name} style={{ "--a": `${(i * 360) / items.length}deg` }}>
-          {name}
-        </li>
-      ))}
-    </ul>
+    <li
+      className="orbit-body"
+      style={{ "--phase": `${phase}deg`, "--period": `${seconds}s`, "--dx": delay(phase), "--dy": delay(phase - 90) }}
+    >
+      <span className="orbit-y">
+        {item.href ? (
+          <Link to={item.href} className="orbit-chip" aria-label={`${item.label}: ${item.count} ${item.count === 1 ? "project" : "projects"}`}>
+            {item.label}
+          </Link>
+        ) : (
+          <span className="orbit-chip">{item.label}</span>
+        )}
+      </span>
+    </li>
+  );
+}
+
+function Orbit() {
+  const [paused, setPaused] = useState(false);
+  const rings = orbitRings().filter((r) => r.items.length > 0);
+  return (
+    <div className="orbit" data-paused={paused || undefined}>
+      <div className="orbit-stage">
+        {rings.map(({ ring, items }) => {
+          const { label, radius, start } = RINGS[ring];
+          return (
+            <div key={ring} className="orbit-ring" data-ring={ring} style={{ "--ry": `${radius}px` }}>
+              <h3 className="orbit-label">{label}</h3>
+              <ul>
+                {items.map((item, i) => (
+                  <Body key={item.label} item={item} phase={start + (i * 360) / items.length} seconds={period(radius)} />
+                ))}
+              </ul>
+            </div>
+          );
+        })}
+      </div>
+      <div className="orbit-footer">
+        <p className="orbit-legend" aria-hidden="true">
+          {rings.map(({ ring }, i) => (
+            <span key={ring} data-ring={ring}>
+              <i />
+              {["Inner", "Middle", "Outer"][i]} ring: {RINGS[ring].label.toLowerCase()}
+            </span>
+          ))}
+        </p>
+        <button type="button" className="home-pill orbit-pause" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
+          {paused ? "Resume orbit" : "Pause orbit"}
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -68,6 +128,7 @@ function LanguageCard({ languages }) {
           </li>
         ))}
       </ul>
+      <p className="mt-3 text-sm text-ink-soft">Percentages measure code in GitHub repositories.</p>
     </div>
   );
 }
@@ -75,16 +136,17 @@ function LanguageCard({ languages }) {
 export function TechPanels() {
   const graph = snapshot?.weeks;
   const languages = snapshot?.languages ?? [];
-  const hasData = Boolean(graph) || languages.length > 0;
   return (
-    <div className={hasData ? "tech-duo" : ""}>
+    <>
       <Orbit />
-      {hasData && (
-        <div className="flex flex-col gap-4">
-          {graph && <ContributionPanel data={snapshot} />}
-          {languages.length > 0 && <LanguageCard languages={languages} />}
+      {(Boolean(graph) || languages.length > 0) && (
+        <div className="tech-github">
+          <div className="tech-duo">
+            {graph && <ContributionPanel data={snapshot} />}
+            {languages.length > 0 && <LanguageCard languages={languages} />}
+          </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

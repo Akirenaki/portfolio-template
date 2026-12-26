@@ -48,3 +48,18 @@ export function timeline(roles, now) {
     bars: spans.map((s) => ({ left: (s.start - first) / length, width: Math.max(0, s.end - s.start) / length })),
   };
 }
+
+// The other bars that share some time with bar `index`. Meeting end to start
+// does not count.
+export function overlaps(bars, index) {
+  const a = bars[index];
+  return bars.flatMap((b, i) =>
+    i !== index && b.left + b.width - a.left > 1e-9 && a.left + a.width - b.left > 1e-9 ? [i] : [],
+  );
+}
+
+// Where `now` falls on the axis that starts in `firstYear`, from 0 to 1.
+export function axisPosition(now, firstYear, years) {
+  const month = now.getUTCMonth() + (now.getUTCDate() - 1) / 31;
+  return Math.min(1, Math.max(0, (now.getUTCFullYear() + month / 12 - firstYear) / years));
+}

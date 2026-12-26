@@ -22,7 +22,7 @@ export function WritingEmblem({ id, size = "heading", className = "" }) {
       focusable="false"
       className={`shrink-0 ${SIZES[id][size]} ${className}`}
     >
-      <path fillRule="evenodd" d={emblem.d} />
+      <path fillRule="evenodd" pathLength="1" d={emblem.d} />
     </svg>
   );
 }

@@ -1,9 +1,9 @@
 // Each role as a bar on a shared year axis. Dates come from `dateRange`. The
 // page is prerendered with the build date and updated to today's in the browser.
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { PlaceholderImage } from "../PlaceholderMedia";
 import { ContentGate } from "../ContentGate";
-import { timeline } from "../../lib/homepage";
+import { axisPosition, overlaps, timeline } from "../../lib/homepage";
 
 const QUARTERS = ["Jan", "Apr", "Jul", "Oct"];
 const buildDate = new Date(typeof __BUILD_DATE__ !== "undefined" ? __BUILD_DATE__ : Date.now());
@@ -12,9 +12,19 @@ export function ExperienceTimeline({ roles }) {
   const [now, setNow] = useState(buildDate);
   useEffect(() => setNow(new Date()), []);
   const { years, bars } = timeline(roles, now);
+  // The role under the pointer or keyboard focus; its contemporaries light up.
+  const [active, setActive] = useState(null);
+  const id = useId();
+  const together = active === null || !bars[active] ? [] : overlaps(bars, active);
+  const name = (role) => role.CVTitle ?? role.title;
+  const state = (i) => {
+    if (active === null) return undefined;
+    if (i === active) return "active";
+    return together.includes(i) ? "overlap" : "apart";
+  };
 
   return (
-    <div style={{ "--years": years.length }}>
+    <div style={{ "--years": years.length, "--today": axisPosition(now, years[0], years.length) }}>
       <div className="time-axis" aria-hidden="true">
         {years.map((year) => (
           <div key={year}>
@@ -26,10 +36,26 @@ export function ExperienceTimeline({ roles }) {
             </div>
           </div>
         ))}
+        <span className="time-today-label">Today</span>
       </div>
       <ol className="flex flex-col gap-7">
         {roles.map((role, i) => (
-          <li key={role.title}>
+          <li
+            key={role.title}
+            className="time-role"
+            tabIndex={0}
+            data-state={state(i)}
+            aria-describedby={`${id}-${i}`}
+            onPointerEnter={(e) => e.pointerType === "mouse" && setActive(i)}
+            onPointerLeave={(e) => e.pointerType === "mouse" && setActive(null)}
+            onFocus={() => setActive(i)}
+            onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setActive(null)}
+          >
+            <p id={`${id}-${i}`} className="sr-only">
+              {overlaps(bars, i).length
+                ? `Overlaps in time with ${overlaps(bars, i).map((j) => name(roles[j])).join(", ")}.`
+                : "Does not overlap with the other roles shown."}
+            </p>
             <ContentGate item={role} title={role.title}>
               <div className="flex items-center gap-4">
                 {role.image && (

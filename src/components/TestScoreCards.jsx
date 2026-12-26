@@ -29,10 +29,10 @@ export function TestScoreCards() {
                   {section.value.toFixed(section.decimals)}
                   <span className="font-normal text-ink-soft"> / {section.max.toFixed(section.decimals)}</span>
                 </dd>
-                <dd className="mt-1.5 h-1 w-full bg-blush/40" aria-hidden="true">
+                <dd className="score-track mt-1.5 h-1 w-full bg-blush/40" aria-hidden="true">
                   <div
                     className="score-fill h-full bg-accent-deep"
-                    style={{ width: `${(section.value / section.max) * 100}%` }}
+                    style={{ width: `${(section.value / section.max) * 100}%`, "--ticks": Math.ceil((section.value / section.max) * 20) }}
                   />
                 </dd>
               </div>

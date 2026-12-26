@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { experience } from "../data/experience.js";
-import { featuredWarnings, motifWarnings, onHome, parseDateRange, timeline } from "./homepage.js";
+import { featuredWarnings, motifWarnings, onHome, parseDateRange, timeline, axisPosition, overlaps } from "./homepage.js";
 
 const now = new Date("2026-12-23T00:00:00Z");
 
@@ -35,5 +35,17 @@ describe("homepage", () => {
     const roles = [{ dateRange: "Jul 2024 - Present" }];
     assert.deepEqual(timeline(roles, now).years, [2024, 2025, 2026]);
     assert.deepEqual(timeline(roles, new Date("2027-01-02T00:00:00Z")).years, [2024, 2025, 2026, 2027]);
+  });
+});
+
+describe("timeline extras", () => {
+  it("finds the roles that share time, not those that only meet", () => {
+    const bars = [{ left: 0, width: 0.5 }, { left: 0.25, width: 0.5 }, { left: 0.5, width: 0.25 }];
+    assert.deepEqual(overlaps(bars, 0), [1]);
+    assert.deepEqual(overlaps(bars, 1), [0, 2]);
+  });
+  it("places today on the axis", () => {
+    assert.equal(axisPosition(new Date(Date.UTC(2026, 6, 1)), 2026, 2), 0.25);
+    assert.equal(axisPosition(new Date(Date.UTC(2030, 0, 1)), 2026, 2), 1);
   });
 });

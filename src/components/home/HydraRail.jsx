@@ -3,6 +3,7 @@
 // a rail at the left, turned head-up. Phones keep the hero figure and get a
 // progress bar. It is an enhancement: nothing on the page depends on it.
 import { useEffect, useRef, useState } from "react";
+import { gsap } from "gsap";
 import { HYDRA_LINE, HYDRA_STARS } from "../../data/hydra";
 import { bounds, headUpAngle, projectStars, rotate, spreadLabels, starColour } from "../../lib/hydra";
 
@@ -101,10 +102,13 @@ export function HydraRail() {
       svg.style.display = !wide && hero.bottom < nav ? "none" : "";
       svg.style.clipPath = `inset(${nav}px 0 0 0)`;
 
-      const bands = [...document.querySelectorAll("[data-band]")].map((el) => ({
-        kind: el.dataset.band,
-        rect: el.getBoundingClientRect(),
-      }));
+      document.body.toggleAttribute("data-hero-view", hero.bottom > height * 0.35);
+      // The dark band fades in and out, so only its solid middle counts.
+      const bands = [...document.querySelectorAll("[data-band]")].map((el) => {
+        const { top, bottom } = el.getBoundingClientRect();
+        const fade = el.dataset.band === "dark" ? 72 : 0;
+        return { kind: el.dataset.band, rect: { top: top + fade, bottom: bottom - fade } };
+      });
       const linked = stars.filter((el) => el.dataset.section !== undefined);
       const labelY = spreadLabels(linked.map((el) => q[+el.dataset.star][1]), 20, nav + 14, height - 14);
 
@@ -131,6 +135,35 @@ export function HydraRail() {
       if (barRef.current) barRef.current.style.transform = `scaleX(${max > 0 ? y / max : 0})`;
     }
 
+    // The contact form says a message went: send a light along the line. Not on
+    // phones (no rail) or with reduced motion; the form's own reply is enough.
+    const pulse = svg.querySelector(".hydra-pulse");
+    const flash = svg.querySelector(".hydra-flash");
+    const media = gsap.matchMedia();
+    media.add("(min-width: 851px) and (prefers-reduced-motion: no-preference)", (context) => {
+      // context.add runs at once and records the tweens, so they revert with it.
+      const send = () => context.add(() => {
+        if (!svg.classList.contains("is-docked")) return;
+        const travel = { t: 0 };
+        const place = () => {
+          const point = faint.getPointAtLength(travel.t * faint.getTotalLength());
+          gsap.set(pulse, { attr: { cx: point.x, cy: point.y } });
+        };
+        gsap
+          .timeline()
+          .set(pulse, { opacity: 1 })
+          .to(travel, { t: 1, duration: 1.6, ease: "power2.inOut", onUpdate: place })
+          .set(pulse, { opacity: 0 })
+          .add(() => {
+            const end = faint.getPointAtLength(faint.getTotalLength());
+            gsap.set(flash, { attr: { cx: end.x, cy: end.y } });
+          })
+          .fromTo(flash, { opacity: 1, scale: 1 }, { opacity: 0, scale: 4, duration: 0.8, ease: "power1.out" });
+      });
+      window.addEventListener("contact:sent", send);
+      return () => window.removeEventListener("contact:sent", send);
+    });
+
     const schedule = () => {
       frame ||= requestAnimationFrame(draw);
     };
@@ -143,6 +176,8 @@ export function HydraRail() {
     return () => {
       cancelAnimationFrame(frame);
       resize.disconnect();
+      media.revert();
+      document.body.removeAttribute("data-hero-view");
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       still.removeEventListener("change", schedule);
@@ -181,6 +216,8 @@ export function HydraRail() {
               </g>
             );
           })}
+          <circle className="hydra-pulse" r="5" aria-hidden="true" />
+          <circle className="hydra-flash" r="6" aria-hidden="true" />
         </svg>
       </nav>
     </>

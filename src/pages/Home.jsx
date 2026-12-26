@@ -4,7 +4,7 @@ import { profile } from "../data/profile";
 import { awards, certifications } from "../data/awards";
 import { experience } from "../data/experience";
 import { getOrderedFeaturedProjects } from "../data/projects";
-import { getOrderedFeaturedWriting, SECTIONS as WRITING_SECTIONS } from "../data/writing";
+import { getOrderedFeaturedWriting } from "../data/writing";
 import { ProjectCard } from "../components/ProjectCard";
 import { PlaceholderImage } from "../components/PlaceholderMedia";
 import { PrintCVButton } from "../components/PrintCVButton";
@@ -19,6 +19,7 @@ import { HydraRail } from "../components/home/HydraRail";
 import { SectionHeading } from "../components/home/SectionHeading";
 import { TechPanels } from "../components/home/TechPanels";
 import { useHomeMotion } from "../components/home/useHomeMotion";
+import { WritingBook } from "../components/home/WritingBook";
 import { onHome } from "../lib/homepage";
 import { buildMeta, profilePageJsonLd } from "../lib/seo";
 import "./home.css";
@@ -58,6 +59,7 @@ function Section({ id, title, band, more, children }) {
 export function Home() {
   const rootRef = useRef(null);
   useHomeMotion(rootRef);
+  const projects = getOrderedFeaturedProjects();
 
   return (
     <div ref={rootRef} className="home">
@@ -174,8 +176,8 @@ export function Home() {
       </div>
 
       <Section id="works" title="Works" band="light" more={{ to: "/work", label: "View all projects" }}>
-        <div className="work-stack">
-          {getOrderedFeaturedProjects().map((project, i) => (
+        <div className="work-stack" style={{ "--count": projects.length }}>
+          {projects.map((project, i) => (
             <div key={project.slug} className="work-slot" style={{ "--n": i }}>
               <ProjectCard project={project} size="panel" />
             </div>
@@ -188,25 +190,7 @@ export function Home() {
       </Section>
 
       <Section id="writing" title="Writing" band="dark" more={{ to: "/writing", label: "View all writing" }}>
-        <ul>
-          {getOrderedFeaturedWriting().map((entry) => (
-            <li key={entry.slug} className="shelf" data-section={entry.section}>
-              <p className="shelf-label">
-                {entry.section === "creative" ? "Creative writing" : "Academic writing"}
-              </p>
-              <ContentGate item={entry} title={entry.title}>
-                <div>
-                  <h3 className="shelf-title">
-                    <Link to={`/writing/${entry.slug}`}>{entry.title}</Link>
-                  </h3>
-                  <p className="shelf-meta">
-                    {entry.type} · In {entry.language}
-                  </p>
-                </div>
-              </ContentGate>
-            </li>
-          ))}
-        </ul>
+        <WritingBook entries={getOrderedFeaturedWriting()} />
       </Section>
 
       <Section id="stack" title="Tech stack" more={{ to: "/about#stack", label: "View the full stack" }}>

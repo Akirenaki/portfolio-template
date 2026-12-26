@@ -42,8 +42,13 @@ export function ConstellationField({ className = "", speed = 100 }) {
 
     function resize() {
       const rect = canvas.parentElement.getBoundingClientRect();
-      width = canvas.width = rect.width;
-      height = canvas.height = rect.height;
+      width = rect.width;
+      height = rect.height;
+      // Draw at the screen's pixel density (capped), in CSS pixel coordinates.
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       const count = Math.min(POINT_COUNT, Math.floor((width * height) / 14000));
       points = Array.from({ length: count }, () => {
         const flickers = Math.random() < FLICKER_CHANCE;
@@ -127,13 +132,19 @@ export function ConstellationField({ className = "", speed = 100 }) {
       }
     }
 
+    // Resizing clears the canvas, so a still field has to be drawn again.
+    function handleResize() {
+      resize();
+      if (reduceMotion) step(performance.now());
+    }
+
     resize();
     frame = requestAnimationFrame(step);
-    window.addEventListener("resize", resize);
+    window.addEventListener("resize", handleResize);
     document.addEventListener("visibilitychange", handleVisibility);
 
     return () => {
-      window.removeEventListener("resize", resize);
+      window.removeEventListener("resize", handleResize);
       document.removeEventListener("visibilitychange", handleVisibility);
       if (frame) cancelAnimationFrame(frame);
     };
