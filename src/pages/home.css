@@ -20,6 +20,7 @@ body:has(.home) header { background-color: var(--color-paper); }
   display: flex;
   flex-direction: column;
   min-height: calc(100svh - 4.8rem);
+  scroll-margin-top: 4.8rem;
 }
 .hero-in { animation: hero-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .hero-in-late { animation-delay: 0.15s; }
@@ -189,76 +190,53 @@ body:has(.home) header { background-color: var(--color-paper); }
   to { stroke-dasharray: 1; stroke-dashoffset: 0; fill-opacity: 1; }
 }
 
-/* Tech stack. Rows of chips by default; orbits where the column has room. */
-.tech-github { container-type: inline-size; margin-top: 2.5rem; }
-.tech-duo { display: grid; gap: 1rem; align-items: start; }
+/* Tech stack: the orbit (distances and motion are set by TechPanels), then GitHub. */
+.tech-github { margin-top: 2.5rem; }
+.tech-duo { display: grid; gap: 1rem; }
 .tech-duo > * { min-width: 0; }
-@container (min-width: 880px) {
-  .tech-duo:has(> :nth-child(2)) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
-  .tech-duo .lang-legend { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
-}
 .lang-bar { display: flex; gap: 2px; height: 0.6rem; margin-block: 0.75rem; overflow: hidden; border-radius: 1rem; }
 .lang-bar span { flex-basis: 0; min-width: 3px; }
 .lang-legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.35rem 1rem; font-size: 0.875rem; color: var(--color-ink); }
 .lang-legend li { display: flex; align-items: center; gap: 0.5rem; }
 .lang-legend i { flex: none; width: 0.6rem; height: 0.6rem; border-radius: 50%; }
-
-.orbit { container-type: inline-size; }
-[data-ring="languages"] { --ring: var(--color-accent-deep); }
-[data-ring="frameworks"] { --ring: #7d4fb3; }
-[data-ring="tools"] { --ring: #46609f; }
-.orbit-ring + .orbit-ring { margin-top: 1.25rem; }
-.orbit-label { font-size: 1.05rem; color: var(--ring); margin-bottom: 0.5rem; }
-.orbit-ring ul { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.orbit-y { display: block; }
+/* One colour per category, on the chip, its line and the legend. */
+[data-kind="language"] { --kind: var(--color-accent-deep); }
+[data-kind="framework"] { --kind: #7d4fb3; }
+[data-kind="tool"] { --kind: #46609f; }
+.orbit-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem 1.5rem; margin-top: 1rem; font-size: 0.875rem; color: var(--color-ink-soft); }
+.orbit-legend li { display: flex; align-items: center; gap: 0.45rem; }
+.orbit-legend i { width: 0.85rem; height: 0.85rem; border: 2px solid var(--kind); border-radius: 50%; }
+.orbit-stage { position: relative; }
+.orbit-stage line { stroke: var(--kind, #8a5cc4); }
+.orbit-stage svg { position: absolute; inset: 0; stroke-linecap: round; pointer-events: none; }
+.orbit-stage::after { content: ""; position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: var(--color-accent); box-shadow: 0 0 28px 14px rgb(216 87 156 / 0.3); pointer-events: none; }
+.orbit-body { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .orbit-chip {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 44px;
   min-height: 44px;
-  padding: 0.25rem 0.9rem;
+  padding: 0.35rem 0.9rem;
+  border: 1.5px solid var(--kind, #8a5cc4);
   border-radius: 999px;
-  text-align: center;
+  background: var(--color-surface);
+  color: var(--color-ink);
   font-size: 0.875rem;
-  line-height: 1.15;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
 }
-a.orbit-chip { border: 1.5px solid var(--ring); background: var(--color-surface); color: var(--color-ink); font-weight: 700; }
-a.orbit-chip:hover, a.orbit-chip:focus-visible { background: var(--ring); color: #fff; }
-/* Not a link: no solid outline, no fill, no bold. */
-span.orbit-chip { border: 1px dashed #b7aec2; color: var(--color-ink-soft); cursor: default; }
-.orbit-footer { display: none; }
+a.orbit-chip:hover, a.orbit-chip:focus-visible { background: var(--kind, #8a5cc4); color: #fff; }
+span.orbit-chip { border-style: dashed; }
+.orbit-stage .orbit-chip { position: absolute; translate: -50% -50%; cursor: pointer; }
+.orbit-stage[data-narrow] .orbit-chip { width: 44px; height: 44px; padding: 0; font-size: 0.66rem; letter-spacing: -0.01em; }
+.orbit-name { display: none; position: absolute; bottom: calc(100% + 4px); left: 50%; translate: -50% 0; border-radius: 4px; background: var(--color-ink); color: var(--color-paper); padding: 0.15rem 0.5rem; font-size: 0.75rem; }
+.orbit-chip[data-named] .orbit-name, .orbit-chip:focus-visible .orbit-name { display: block; }
+.orbit-list { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.orbit-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; margin-top: 1rem; font-size: 0.875rem; color: var(--color-ink-soft); }
+.orbit-controls { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.orbit-controls button { min-height: 44px; }
 
-@media screen {
-  @container (min-width: 720px) {
-    .orbit-stage {
-      --rx-outer: min(437px, calc(50cqw - 50px));
-      position: relative;
-      height: 34.5rem;
-    }
-    /* The sun. */
-    .orbit-stage::after { content: ""; position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: var(--color-accent); box-shadow: 0 0 34px 18px rgb(216 87 156 / 0.3); }
-    .orbit-ring[data-ring="languages"] { --rx: calc(var(--rx-outer) * 0.32); }
-    .orbit-ring[data-ring="frameworks"] { --rx: calc(var(--rx-outer) * 0.65); }
-    .orbit-ring[data-ring="tools"] { --rx: var(--rx-outer); }
-    .orbit-ring { position: absolute; inset: 0; margin: 0 !important; pointer-events: none; }
-    .orbit-ring::before { content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--rx) * 2); height: calc(var(--ry) * 2); translate: -50% -50%; border: 1px solid color-mix(in srgb, var(--ring) 35%, transparent); border-radius: 50%; }
-    .orbit-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .orbit-ring ul { display: block; }
-    .orbit-body { position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 1; transform: translateX(calc(cos(var(--phase)) * var(--rx))); animation: orbit-x calc(var(--period) / 2) cubic-bezier(0.37, 0, 0.63, 1) var(--dx) infinite alternate; }
-    .orbit-y { transform: translateY(calc(sin(var(--phase)) * var(--ry))); animation: orbit-y calc(var(--period) / 2) cubic-bezier(0.37, 0, 0.63, 1) var(--dy) infinite alternate; }
-    .orbit-chip { position: absolute; width: 5.75rem; translate: -50% -50%; padding-inline: 0.35rem; font-size: 0.8125rem; pointer-events: auto; }
-    span.orbit-chip { background: var(--color-paper); }
-    .orbit-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; }
-    .orbit-legend { display: flex; flex-wrap: wrap; gap: 0.35rem 1.5rem; font-size: 0.875rem; color: var(--color-ink-soft); }
-    .orbit-legend span { display: flex; align-items: center; gap: 0.45rem; }
-    .orbit-legend i { width: 0.85rem; height: 0.85rem; border: 2px solid var(--ring); border-radius: 50%; }
-    .orbit-stage:hover *, .orbit-stage:focus-within *, .orbit[data-paused] .orbit-stage * { animation-play-state: paused; }
-  }
-}
-@keyframes orbit-x { from { transform: translateX(var(--rx)); } to { transform: translateX(calc(-1 * var(--rx))); } }
-@keyframes orbit-y { from { transform: translateY(var(--ry)); } to { transform: translateY(calc(-1 * var(--ry))); } }
-@media (prefers-reduced-motion: reduce) { .orbit-pause { display: none; } }
 .contrib { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; margin: 0.75rem 0; }
 .contrib span { display: flex; flex-direction: column; gap: 2px; }
 .contrib i { aspect-ratio: 1; background: #f0e3ec; }
@@ -337,14 +315,11 @@ span.orbit-chip { border: 1px dashed #b7aec2; color: var(--color-ink-soft); curs
 @keyframes letter { from { opacity: 0; transform: translateY(0.8em) rotate(8deg); } }
 
 /* The Hydra: behind the hero at first, then the rail. */
-.hydra { position: fixed; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 0; opacity: 0.45; }
-.hydra.is-docked { z-index: 40; opacity: 1; }
+.hydra { position: fixed; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 0; }
+.hydra.is-docked { z-index: 40; }
 .hydra path { fill: none; }
-.hydra-line { stroke: #b9a6d9; stroke-width: 1.5; stroke-dasharray: 1; animation: trace 2.4s 0.8s ease-in-out backwards; }
-/* Once docked the path is redrawn constantly; no dash trick needed. */
-.hydra.is-docked .hydra-line { stroke-dasharray: none; }
+.hydra-line { stroke: #9d86c8; stroke-width: 1.5; }
 .hydra-progress { stroke: #8a6cc9; stroke-width: 2.5; }
-@keyframes trace { from { stroke-dashoffset: 1; } }
 .hydra-star { animation: twinkle 3.5s ease-in-out infinite; }
 @keyframes twinkle { 50% { opacity: 0.6; } }
 .hydra-hit { fill: transparent; }
@@ -352,9 +327,6 @@ span.orbit-chip { border: 1px dashed #b7aec2; color: var(--color-ink-soft); curs
 .hydra-pulse, .hydra-flash { opacity: 0; pointer-events: none; }
 .hydra-pulse { fill: var(--color-accent); filter: drop-shadow(0 0 6px var(--color-accent)); }
 .hydra-flash { fill: none; stroke: var(--color-accent-deep); stroke-width: 2; transform-box: fill-box; transform-origin: center; }
-/* The drifting field steps back while Hydra holds the hero. */
-.star-field { transition: opacity 0.6s; }
-body[data-hero-view] .star-field { opacity: 0.3; }
 .hydra text {
   display: none;
   font: 13px var(--font-body);
@@ -375,9 +347,33 @@ body[data-hero-view] .star-field { opacity: 0.3; }
 .hydra a:focus-visible .hydra-hit { stroke: var(--color-accent-deep); stroke-width: 2.5; }
 .hydra [data-band="dark"]:focus-visible .hydra-hit { stroke: #fff; }
 
+/* Phones: the figure inside the top bar, between the logo and the buttons. */
+.hydra-strip { display: none; position: fixed; top: 8px; left: 4.5rem; right: 7.5rem; height: 60px; z-index: 51; }
+.hydra-strip-window { height: 100%; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+.hydra-strip-window::-webkit-scrollbar { display: none; }
+.hydra-strip-window[data-assembling] { overflow-x: hidden; }
+.hydra-strip-window[data-more-before] { mask-image: linear-gradient(90deg, transparent, #000 22%); }
+.hydra-strip-window[data-more-after] { mask-image: linear-gradient(90deg, #000 72%, transparent); }
+.hydra-strip-window[data-more-before][data-more-after] { mask-image: linear-gradient(90deg, transparent, #000 22%, #000 72%, transparent); }
+.hydra-strip svg { display: block; height: 60px; overflow: hidden; }
+.hydra-strip path { fill: none; stroke-dasharray: 0 99999; }
+.hydra-strip-line { stroke: #9d86c8; stroke-width: 1.25; }
+.hydra-strip-progress { stroke: #8a6cc9; stroke-width: 2.25; }
+.hydra-strip-hit { fill: transparent; }
+.hydra-strip text { font: 11px var(--font-body); fill: var(--color-ink); text-anchor: middle; stroke: var(--color-paper); stroke-width: 3; stroke-linejoin: round; paint-order: stroke; }
+.hydra-strip a[aria-current] text { font-weight: 700; fill: var(--color-accent-deep); }
+.hydra-strip a:focus { outline: none; }
+.hydra-strip a:focus-visible .hydra-strip-hit { stroke: var(--color-ink); stroke-width: 2; }
+.hydra-strip-window[data-assembling] text { visibility: hidden; }
+.hydra-strip-window[data-assembling] a { pointer-events: none; }
+@media (min-width: 768px) and (max-width: 850px) {
+  .hydra-strip { left: 6rem; right: 29rem; }
+}
+
 .hydra-bar { display: none; }
 @media (max-width: 850px) {
-  .hydra { opacity: 0.28; }
+  .hydra-nav { display: none; }
+  .hydra-strip { display: block; }
   .hydra-bar { display: block; position: fixed; top: 0; left: 0; z-index: 55; width: 100%; height: 4px; transform: scaleX(0); transform-origin: left; background: var(--color-accent-deep); }
 }
 
@@ -386,7 +382,7 @@ body[data-hero-view] .star-field { opacity: 0.3; }
 }
 
 @media print {
-  .hydra, .hydra-bar, .book-controls { display: none; }
+  .hydra, .hydra-bar, .hydra-strip, .book-controls { display: none; }
   .book[data-per-view] .book-pages { display: block; box-shadow: none; background: none; }
   .book[data-per-view] .book-page { visibility: visible; min-height: 0; }
 }

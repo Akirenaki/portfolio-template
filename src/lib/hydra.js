@@ -68,3 +68,26 @@ export function starColour(bv) {
   if (bv > 0) return "#8A6CC9";
   return "#5F7AC5";
 }
+
+// The angle that puts the head at the left, level with the tail.
+export function headLeftAngle(head, tail) {
+  return -Math.atan2(tail[1] - head[1], tail[0] - head[0]);
+}
+
+// The phone top bar: the figure laid horizontally, `figureWidth` pixels from end
+// to end, with room around it for targets and labels. One scale for x and y.
+// `place` puts any other set of chart points (a different viewpoint) through the
+// same turn, scale and offset.
+export function bandLayout(points, figureWidth, { side = 40, top = 34, bottom = 38 } = {}) {
+  const angle = headLeftAngle(points[0], points[points.length - 1]);
+  const box = bounds(rotate(points, angle));
+  const scale = figureWidth / (box.maxX - box.minX);
+  const place = (chart) => rotate(chart, angle).map(([x, y]) => [side + (x - box.minX) * scale, top + (y - box.minY) * scale]);
+  return {
+    width: figureWidth + side * 2,
+    height: Math.ceil((box.maxY - box.minY) * scale) + top + bottom,
+    angle,
+    place,
+    points: place(points),
+  };
+}

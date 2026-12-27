@@ -1,0 +1,138 @@
+{
+  "source": {
+    "catalog": "I/311/hip2",
+    "title": "Hipparcos, the New Reduction (van Leeuwen, 2007)",
+    "bibcode": "2007A&A...474..653V",
+    "url": "https://cdsarc.cds.unistra.fr/viz-bin/cat/I/311"
+  },
+  "endpoint": "https://vizier.cfa.harvard.edu/viz-bin/asu-tsv",
+  "retrieved": "2026-12-26",
+  "stars": [
+    {
+      "hip": 43109,
+      "name": "Ashlesha",
+      "parallaxMas": 25.23,
+      "errorMas": 0.98,
+      "distancePc": 39.63535473642489
+    },
+    {
+      "hip": 43234,
+      "name": "ρ Hydrae",
+      "parallaxMas": 9.21,
+      "errorMas": 0.21,
+      "distancePc": 108.57763300760043
+    },
+    {
+      "hip": 42799,
+      "name": "η Hydrae",
+      "parallaxMas": 5.56,
+      "errorMas": 0.24,
+      "distancePc": 179.8561151079137
+    },
+    {
+      "hip": 42402,
+      "name": "Minchir",
+      "parallaxMas": 8.75,
+      "errorMas": 0.25,
+      "distancePc": 114.28571428571429
+    },
+    {
+      "hip": 42313,
+      "name": "Minazal",
+      "parallaxMas": 20.34,
+      "errorMas": 0.63,
+      "distancePc": 49.164208456243855
+    },
+    {
+      "hip": 43813,
+      "name": "ζ Hydrae",
+      "parallaxMas": 19.51,
+      "errorMas": 0.18,
+      "distancePc": 51.25576627370579
+    },
+    {
+      "hip": 45336,
+      "name": "θ Hydrae",
+      "parallaxMas": 28.74,
+      "errorMas": 1.55,
+      "distancePc": 34.79471120389701
+    },
+    {
+      "hip": 47431,
+      "name": "Ukdah",
+      "parallaxMas": 12.39,
+      "errorMas": 0.14,
+      "distancePc": 80.71025020177562
+    },
+    {
+      "hip": 46390,
+      "name": "Alphard",
+      "parallaxMas": 18.09,
+      "errorMas": 0.18,
+      "distancePc": 55.2791597567717
+    },
+    {
+      "hip": 48356,
+      "name": "Zhang",
+      "parallaxMas": 12.36,
+      "errorMas": 0.26,
+      "distancePc": 80.90614886731392
+    },
+    {
+      "hip": 49841,
+      "name": "λ Hydrae",
+      "parallaxMas": 28.98,
+      "errorMas": 0.83,
+      "distancePc": 34.50655624568668
+    },
+    {
+      "hip": 51069,
+      "name": "μ Hydrae",
+      "parallaxMas": 13.93,
+      "errorMas": 0.18,
+      "distancePc": 71.78750897343862
+    },
+    {
+      "hip": 52943,
+      "name": "ν Hydrae",
+      "parallaxMas": 22.69,
+      "errorMas": 0.23,
+      "distancePc": 44.07227853680035
+    },
+    {
+      "hip": 56343,
+      "name": "ξ Hydrae",
+      "parallaxMas": 25.16,
+      "errorMas": 0.16,
+      "distancePc": 39.7456279809221
+    },
+    {
+      "hip": 57936,
+      "name": "β Hydrae",
+      "parallaxMas": 10.53,
+      "errorMas": 0.6,
+      "distancePc": 94.9667616334283
+    },
+    {
+      "hip": 64962,
+      "name": "γ Hydrae",
+      "parallaxMas": 24.37,
+      "errorMas": 0.15,
+      "distancePc": 41.03405826836274
+    },
+    {
+      "hip": 68895,
+      "name": "π Hydrae",
+      "parallaxMas": 32.3,
+      "errorMas": 0.16,
+      "distancePc": 30.959752321981426
+    },
+    {
+      "hip": 72571,
+      "name": "E Hydrae",
+      "parallaxMas": 9.85,
+      "errorMas": 0.69,
+      "distancePc": 101.52284263959392
+    }
+  ]
+}

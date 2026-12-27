@@ -1,84 +1,234 @@
-// The homepage's tech stack: three orbits (languages, frameworks, tools), then
-// the GitHub panels. The orbit is one list per ring; home.css lays the lists
-// out as orbits where there is room and as rows of chips where there is not.
+// The homepage's tech stack: the orbit, then the GitHub panels. In the orbit each
+// item's distance from the centre comes from how much the projects use it
+// (lib/orbit.js); nearer ones go round faster. There are no rings: a line joins
+// each item to the centre, thinner when it is further out and dashed when it is
+// far. Without JavaScript, with reduced motion, or when the visitor asks, it is a
+// plain list, closest first.
 // The GitHub figures are written at build time (scripts/fetch-github.mjs); with
 // no file, there is no panel.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { orbitRings } from "../../lib/tools";
+import { DASH_BELOW, directions, period } from "../../lib/orbit";
+import { orbitItems } from "../../lib/tools";
 
 const snapshot = Object.values(
   import.meta.glob("../../data/generated/github.json", { eager: true, import: "default" })
 )[0];
 
+const ITEMS = orbitItems({ now: __BUILD_DATE__ });
+
 const LANGUAGE_COLOURS = ["#b23e82", "#5f7ac5", "#8a5cc4", "#e08bb8", "#3b3f8c", "#4f9a94"];
 const LEVEL_WORDS = ["No", "Few", "Some", "Many", "Most"];
 
-// Orbit radii in px, inner to outer. Kepler's third law gives the periods:
-// T is proportional to r^1.5, so 12s at 90px is about 31s and 56s further out.
-const RINGS = {
-  languages: { label: "Languages", radius: 90, start: -90 },
-  frameworks: { label: "Frameworks", radius: 170, start: -68 },
-  tools: { label: "Tools", radius: 250, start: -76 },
-};
-const period = (radius) => 12 * (radius / RINGS.languages.radius) ** 1.5;
+// Below this width the chips are round, short-named and the orbit stands upright.
+const NARROW_WIDTH = 720;
 
-// x and y are separate elements, each swinging as a sine wave, so the path is
-// an ellipse (a circle seen at an angle) animated with transforms only. A
-// negative delay puts each body at its phase; with motion off, the same phase
-// places it through cos() and sin().
-function Body({ item, phase, seconds }) {
-  const delay = (degrees) => `${-(((degrees % 360) + 360) % 360 / 360) * seconds}s`;
+// Radii in px for a stage `width` wide. `stretch` turns the circle into an
+// ellipse: tall on phones, wide elsewhere.
+function geometry(width) {
+  const narrow = width < NARROW_WIDTH;
+  const inner = narrow ? 46 : 120;
+  const outer = narrow ? Math.min(width / 2 - 23, 170) : Math.min(width / 2 - 60, 440);
+  const stretch = narrow ? 1.7 : 0.48;
+  const height = 2 * outer * stretch + (narrow ? 52 : 60);
+  return { narrow, inner, outer, stretch, width, height };
+}
+
+// Whether to animate, and at what width: only with a script and motion welcome.
+function useStageWidth(ref) {
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    // Held here: the observer can fire once more as the page is left.
+    const element = ref.current;
+    const update = () => setWidth(still.matches ? 0 : element.clientWidth);
+    const resize = new ResizeObserver(update);
+    resize.observe(element);
+    still.addEventListener("change", update);
+    return () => {
+      resize.disconnect();
+      still.removeEventListener("change", update);
+    };
+  }, [ref]);
+  return width;
+}
+
+const KINDS = { language: "Languages", framework: "Frameworks", tool: "Tools" };
+
+const describeItem = (item) =>
+  `${item.label}${item.kind ? `, ${item.kind}` : ""}: ${item.count} ${item.count === 1 ? "project" : "projects"}`;
+
+function Stage({ width, paused }) {
+  const g = geometry(width);
+  const stageRef = useRef(null);
+  // Chosen once per visit. Angles start a golden angle apart, so neighbours in
+  // distance start well apart.
+  const [motion] = useState(() => ({ turn: directions(ITEMS.length), angle: ITEMS.map((_, i) => i * 2.39996) }));
+  const [named, setNamed] = useState(null);
+  const held = paused || named !== null;
+  const heldRef = useRef(held);
+  useEffect(() => {
+    heldRef.current = held;
+  }, [held]);
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    const chips = [...stage.querySelectorAll(".orbit-body")];
+    const lines = [...stage.querySelectorAll("line")];
+    let frame = 0;
+    let last = 0;
+    let hover = false;
+
+    function place() {
+      ITEMS.forEach((item, i) => {
+        const radius = g.inner + (1 - item.closeness) * (g.outer - g.inner);
+        const x = g.width / 2 + radius * Math.cos(motion.angle[i]);
+        // Screen y grows downwards, so a growing angle runs counterclockwise.
+        const y = g.height / 2 - radius * g.stretch * Math.sin(motion.angle[i]);
+        chips[i].style.transform = `translate(${x}px, ${y}px)`;
+        lines[i].setAttribute("x2", x);
+        lines[i].setAttribute("y2", y);
+      });
+    }
+
+    function step(time) {
+      frame = requestAnimationFrame(step);
+      const seconds = last ? Math.min(0.1, (time - last) / 1000) : 0;
+      last = time;
+      if (heldRef.current || hover || stage.contains(document.activeElement)) return;
+      ITEMS.forEach((item, i) => {
+        const radius = g.inner + (1 - item.closeness) * (g.outer - g.inner);
+        motion.angle[i] += (motion.turn[i] * 2 * Math.PI * seconds) / period(radius, g.inner);
+      });
+      place();
+    }
+
+    place();
+    // Only while it can be seen.
+    const seen = new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(frame);
+      last = 0;
+      if (entry.isIntersecting) frame = requestAnimationFrame(step);
+    });
+    seen.observe(stage);
+    const enter = (event) => {
+      if (event.pointerType === "mouse") hover = true;
+    };
+    const leave = () => (hover = false);
+    stage.addEventListener("pointerover", enter);
+    stage.addEventListener("pointerleave", leave);
+    return () => {
+      cancelAnimationFrame(frame);
+      seen.disconnect();
+      stage.removeEventListener("pointerover", enter);
+      stage.removeEventListener("pointerleave", leave);
+    };
+  }, [motion, g.inner, g.outer, g.stretch, g.width, g.height]);
+
+  // On a phone a short name is shown, so the first tap gives the full one and
+  // the second follows the link. The keyboard (detail 0) goes straight there.
+  const tap = (item) => (event) => {
+    if (!g.narrow || event.detail === 0 || named === item.label) return;
+    event.preventDefault();
+    setNamed(item.label);
+  };
+
   return (
-    <li
-      className="orbit-body"
-      style={{ "--phase": `${phase}deg`, "--period": `${seconds}s`, "--dx": delay(phase), "--dy": delay(phase - 90) }}
+    <div
+      ref={stageRef}
+      className="orbit-stage"
+      data-narrow={g.narrow || undefined}
+      style={{ height: g.height }}
+      onPointerDown={(event) => !event.target.closest(".orbit-chip") && setNamed(null)}
     >
-      <span className="orbit-y">
-        {item.href ? (
-          <Link to={item.href} className="orbit-chip" aria-label={`${item.label}: ${item.count} ${item.count === 1 ? "project" : "projects"}`}>
-            {item.label}
-          </Link>
-        ) : (
-          <span className="orbit-chip">{item.label}</span>
-        )}
-      </span>
-    </li>
+      <svg width={g.width} height={g.height} aria-hidden="true">
+        {ITEMS.map((item) => (
+          <line
+            key={item.label}
+            data-kind={item.kind}
+            x1={g.width / 2}
+            y1={g.height / 2}
+            strokeWidth={0.8 + 2.4 * item.closeness}
+            strokeDasharray={item.closeness < DASH_BELOW ? "3 5" : undefined}
+          />
+        ))}
+      </svg>
+      <ul>
+        {ITEMS.map((item) => {
+          const Chip = item.href ? Link : "button";
+          return (
+            <li key={item.label} className="orbit-body" style={{ zIndex: named === item.label ? 200 : Math.round(item.closeness * 100) + 1 }}>
+              <Chip
+                {...(item.href ? { to: item.href } : { type: "button" })}
+                className="orbit-chip"
+                data-kind={item.kind}
+                data-linked={Boolean(item.href)}
+                data-named={named === item.label || undefined}
+                aria-label={describeItem(item)}
+                onClick={tap(item)}
+              >
+                <span className="orbit-short">{g.narrow ? item.short : item.label}</span>
+                {g.narrow && item.short !== item.label && <span className="orbit-name">{item.label}</span>}
+              </Chip>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
 function Orbit() {
   const [paused, setPaused] = useState(false);
-  const rings = orbitRings().filter((r) => r.items.length > 0);
+  const [list, setList] = useState(false);
+  const ref = useRef(null);
+  const width = useStageWidth(ref);
+  if (ITEMS.length === 0) return null;
+  const moving = width > 0 && !list;
+
   return (
-    <div className="orbit" data-paused={paused || undefined}>
-      <div className="orbit-stage">
-        {rings.map(({ ring, items }) => {
-          const { label, radius, start } = RINGS[ring];
-          return (
-            <div key={ring} className="orbit-ring" data-ring={ring} style={{ "--ry": `${radius}px` }}>
-              <h3 className="orbit-label">{label}</h3>
-              <ul>
-                {items.map((item, i) => (
-                  <Body key={item.label} item={item} phase={start + (i * 360) / items.length} seconds={period(radius)} />
-                ))}
-              </ul>
-            </div>
-          );
-        })}
-      </div>
-      <div className="orbit-footer">
-        <p className="orbit-legend" aria-hidden="true">
-          {rings.map(({ ring }, i) => (
-            <span key={ring} data-ring={ring}>
-              <i />
-              {["Inner", "Middle", "Outer"][i]} ring: {RINGS[ring].label.toLowerCase()}
-            </span>
+    <div ref={ref} className="orbit">
+      {moving ? (
+        <Stage width={width} paused={paused} />
+      ) : (
+        <ul className="orbit-list">
+          {ITEMS.map((item) => (
+            <li key={item.label}>
+              {item.href ? (
+                <Link to={item.href} className="orbit-chip" data-kind={item.kind} data-linked="true" aria-label={describeItem(item)}>
+                  {item.label}
+                </Link>
+              ) : (
+                <span className="orbit-chip">{item.label}</span>
+              )}
+            </li>
           ))}
-        </p>
-        <button type="button" className="home-pill orbit-pause" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
-          {paused ? "Resume orbit" : "Pause orbit"}
-        </button>
+        </ul>
+      )}
+      <ul className="orbit-legend" aria-label="Colour key">
+        {Object.entries(KINDS)
+          .filter(([kind]) => ITEMS.some((item) => item.kind === kind))
+          .map(([kind, label]) => (
+            <li key={kind} data-kind={kind}>
+              <i aria-hidden="true" />
+              {label}
+            </li>
+          ))}
+      </ul>
+      <div className="orbit-footer">
+        <p>Closer means used more in projects{moving ? ", and goes round faster" : "; listed closest first"}.</p>
+        {width > 0 && (
+          <div className="orbit-controls">
+            {moving && (
+              <button type="button" className="home-pill" aria-pressed={paused} onClick={() => setPaused((p) => !p)}>
+                {paused ? "Resume orbit" : "Pause orbit"}
+              </button>
+            )}
+            <button type="button" className="home-pill" onClick={() => setList((l) => !l)}>
+              {list ? "Show as orbit" : "Show as list"}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -142,8 +292,8 @@ export function TechPanels() {
       {(Boolean(graph) || languages.length > 0) && (
         <div className="tech-github">
           <div className="tech-duo">
-            {graph && <ContributionPanel data={snapshot} />}
             {languages.length > 0 && <LanguageCard languages={languages} />}
+            {graph && <ContributionPanel data={snapshot} />}
           </div>
         </div>
       )}

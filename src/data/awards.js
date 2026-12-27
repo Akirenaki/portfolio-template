@@ -71,13 +71,9 @@ export const certifications = [
 
 // Technical stack for the About page - "daily" vs "worked with".
 export const technicalStack = {
-  // The homepage orbit, spelled as in projects.js. Recommended at most 5
-  // languages, 8 frameworks and 10 tools.
-  orbit: {
-    languages: ["JavaScript", "Python", "SQL"],
-    frameworks: ["React"],
-    tools: ["Node.js", "Tailwind CSS", "pandas"],
-  },
+  // The homepage orbit, spelled as in projects.js, which decides how close each
+  // one sits. Recommended at most 12.
+  orbit: ["JavaScript", "Python", "SQL", "React", "Node.js", "Tailwind CSS", "pandas"],
   daily: ["JavaScript", "React", "Git"],
   workedWith: ["Python", "SQL", "Node.js"],
 };

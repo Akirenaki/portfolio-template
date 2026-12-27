@@ -1,29 +1,27 @@
 // The constellation Hydra as the homepage's section navigation. At the top of
-// the page it sits faintly behind the hero, north up; on scroll it gathers into
-// a rail at the left, turned head-up. Phones keep the hero figure and get a
-// progress bar. It is an enhancement: nothing on the page depends on it.
+// the page its stars hang behind the hero, unconnected, as they would look from
+// a random point in space. Scrolling moves the viewpoint back to the Sun, draws
+// the figure from head to tail and gathers it into a rail at the left, turned
+// head-up. Phones get the same inside the top bar (HydraStrip), with a progress
+// bar. It is an enhancement: nothing on the page depends on it.
 import { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { HYDRA_LINE, HYDRA_STARS } from "../../data/hydra";
+import parallaxes from "../../data/hydra-parallaxes.json";
 import { bounds, headUpAngle, projectStars, rotate, spreadLabels, starColour } from "../../lib/hydra";
-
-// Section id -> the star that links to it.
-export const SECTIONS = [
-  { id: "home", label: "Home", star: 0 },
-  { id: "works", label: "Works", star: 6 },
-  { id: "awards", label: "Awards", star: 8 },
-  { id: "writing", label: "Writing", star: 9 },
-  { id: "stack", label: "Tech stack", star: 10 },
-  { id: "experience", label: "Experience", star: 12 },
-  { id: "education", label: "Education", star: 13 },
-  { id: "certifications", label: "Certifications", star: 15 },
-  { id: "contact", label: "Contact", star: 16 },
-];
+import { SECTIONS, starRadius as radius } from "../../lib/hydra-sections";
+import { createScene, placeStars, randomView, viewChart } from "../../lib/hydra3d";
+import { alongLine } from "./hydra-line";
+import { createStripPainter } from "./hydra-strip";
+import { HydraStrip } from "./HydraStrip";
 
 const POINTS = projectStars(HYDRA_STARS);
 const TURN = headUpAngle(POINTS[0], POINTS[POINTS.length - 1]);
 const RAIL = rotate(POINTS, TURN);
-const radius = (mag) => Math.max(2.5, (5.2 - mag) * 2.1);
+const SCENE = createScene(placeStars(HYDRA_STARS, parallaxes.stars));
+// One viewpoint per page load, so it changes on each visit but not on the way
+// back from another page.
+let startView;
 
 export function HydraRail() {
   const [mounted, setMounted] = useState(false);
@@ -40,6 +38,8 @@ export function HydraRail() {
     const faint = svg.querySelector(".hydra-line");
     const lit = svg.querySelector(".hydra-progress");
     let frame = 0;
+    const paintStrip = createStripPainter(document.querySelector(".hydra-strip"), () => schedule());
+    startView ||= randomView(SCENE, POINTS);
 
     function draw() {
       frame = 0;
@@ -52,63 +52,67 @@ export function HydraRail() {
       if (sections.some((s) => !s)) return;
       const hero = sections[0].getBoundingClientRect();
 
-      let t = Math.min(1, y / (height * 0.75));
-      if (still.matches) t = t > 0.3 ? 1 : 0;
-      if (!wide) t = 0;
-      const e = t * t * (3 - 2 * t);
-
-      // Both layouts use one scale for x and y, so the figure is never stretched.
-      const flat = bounds(POINTS);
-      const heroScale = Math.min(
-        (width - (wide ? 140 : 32)) / (flat.maxX - flat.minX),
-        (height * (wide ? 0.72 : 0.4)) / (flat.maxY - flat.minY)
-      );
-      const rail = bounds(RAIL);
-      const railScale = Math.min((height - nav - 56) / (rail.maxY - rail.minY), 120 / (rail.maxX - rail.minX));
-      const scale = heroScale + (railScale - heroScale) * e;
-      const centreX = (width / 2) * (1 - e) + (30 - rail.minX * railScale) * e;
-      const centreY =
-        (hero.top + hero.height * (wide ? 0.46 : 0.3)) * (1 - e) + (nav + 28 - rail.minY * railScale) * e;
-      const q = rotate(POINTS, TURN * e).map(([px, py]) => [centreX + px * scale, centreY + py * scale]);
-
-      // Length along the figure line, up to the point the reader has reached.
-      const along = [0];
-      for (let i = 1; i < HYDRA_LINE.length; i++) {
-        const a = q[HYDRA_LINE[i - 1]];
-        const b = q[HYDRA_LINE[i]];
-        along.push(along[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]));
-      }
-      const lengthAt = (star) => along[HYDRA_LINE.lastIndexOf(star)];
-
       const offset = nav + 16;
       const max = document.documentElement.scrollHeight - height;
       const stops = sections.map((s) => Math.min(max, Math.max(0, s.getBoundingClientRect().top + y - offset)));
       let n = 0;
       while (n < SECTIONS.length - 1 && y >= stops[n + 1] - 2) n++;
       if (y >= max - 2) n = SECTIONS.length - 1;
+
+      if (barRef.current) barRef.current.style.transform = `scaleX(${max > 0 ? y / max : 0})`;
+
+      // 0 at the top, 1 once assembled. With reduced motion it is one or the
+      // other, and the stars start where the chart has them.
+      let t = Math.min(1, y / (height * 0.75));
+      if (still.matches) t = t > 0.3 ? 1 : 0;
+      const e = t * t * (3 - 2 * t);
+      const points = still.matches
+        ? POINTS
+        : viewChart(SCENE, { yaw: startView.yaw * (1 - e), pitch: startView.pitch * (1 - e) }, POINTS);
+
+      // How far the reader is from the current section's star to the next.
       const next = Math.min(n + 1, SECTIONS.length - 1);
       const f = next === n ? 0 : Math.min(1, Math.max(0, (y - stops[n]) / (stops[next] - stops[n] || 1)));
-      const from = n === 0 ? 0 : lengthAt(SECTIONS[n].star);
-      const reached = y >= max - 2 ? along.at(-1) : from + f * (lengthAt(SECTIONS[next].star) - from);
+      const reading = { n, next, f, end: y >= max - 2 };
+      if (!wide) return paintStrip({ points, e, reading, y });
 
-      const d = "M" + HYDRA_LINE.map((i) => q[i].join(",")).join("L");
-      faint.setAttribute("d", d);
-      lit.setAttribute("d", d);
+      // Both layouts use one scale for x and y, so the figure is never stretched.
+      const flat = bounds(POINTS);
+      const heroScale = Math.min(
+        (width - 140) / (flat.maxX - flat.minX),
+        (height * 0.72) / (flat.maxY - flat.minY)
+      );
+      const rail = bounds(RAIL);
+      const railScale = Math.min((height - nav - 56) / (rail.maxY - rail.minY), 120 / (rail.maxX - rail.minX));
+      const scale = heroScale + (railScale - heroScale) * e;
+      const centreX = (width / 2) * (1 - e) + (30 - rail.minX * railScale) * e;
+      const centreY =
+        (hero.top + hero.height * 0.46) * (1 - e) + (nav + 28 - rail.minY * railScale) * e;
+      const q = rotate(points, TURN * e).map(([px, py]) => [centreX + px * scale, centreY + py * scale]);
+      const { total, reached } = alongLine(q, reading);
+
+      // The line is drawn from the head as the stars come together: nothing
+      // joins them until the reader scrolls.
+      const line = "M" + HYDRA_LINE.map((i) => q[i].join(",")).join("L");
+      faint.setAttribute("d", line);
+      lit.setAttribute("d", line);
+      faint.style.strokeDasharray = `${total * e} 99999`;
       lit.style.strokeDasharray = `${reached * e} 99999`;
 
       // Labels only once the hero has left, so they never sit over its text.
-      const docked = wide && e > 0.9 && hero.bottom <= nav + 24;
+      const docked = e > 0.9 && hero.bottom <= nav + 24;
       svg.classList.toggle("is-docked", docked);
-      svg.style.display = !wide && hero.bottom < nav ? "none" : "";
       svg.style.clipPath = `inset(${nav}px 0 0 0)`;
 
-      document.body.toggleAttribute("data-hero-view", hero.bottom > height * 0.35);
       // The dark band fades in and out, so only its solid middle counts.
       const bands = [...document.querySelectorAll("[data-band]")].map((el) => {
         const { top, bottom } = el.getBoundingClientRect();
         const fade = el.dataset.band === "dark" ? 72 : 0;
         return { kind: el.dataset.band, rect: { top: top + fade, bottom: bottom - fade } };
       });
+      // In the background they are only a little stronger than the drifting
+      // field; they reach full strength as the figure comes together.
+      svg.style.opacity = 0.4 + 0.6 * e;
       const linked = stars.filter((el) => el.dataset.section !== undefined);
       const labelY = spreadLabels(linked.map((el) => q[+el.dataset.star][1]), 20, nav + 14, height - 14);
 
@@ -117,6 +121,7 @@ export function HydraRail() {
         for (const circle of el.querySelectorAll("circle")) {
           circle.setAttribute("cx", x);
           circle.setAttribute("cy", sy);
+          circle.setAttribute("r", circle.dataset.r * (circle.classList.contains("hydra-hit") ? 1 : 0.7 + 0.3 * e));
         }
       }
       linked.forEach((el, k) => {
@@ -132,7 +137,6 @@ export function HydraRail() {
         if (i === n) el.setAttribute("aria-current", "location");
         else el.removeAttribute("aria-current");
       });
-      if (barRef.current) barRef.current.style.transform = `scaleX(${max > 0 ? y / max : 0})`;
     }
 
     // The contact form says a message went: send a light along the line. Not on
@@ -177,21 +181,24 @@ export function HydraRail() {
       cancelAnimationFrame(frame);
       resize.disconnect();
       media.revert();
-      document.body.removeAttribute("data-hero-view");
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       still.removeEventListener("change", schedule);
+      paintStrip.stop();
     };
   }, [mounted]);
 
-  if (!mounted) return null;
+  // The top bar figure is prerendered; the rest needs the window.
+  const strip = <HydraStrip />;
+  if (!mounted) return strip;
 
   return (
     <>
+      {strip}
       <div ref={barRef} className="hydra-bar" aria-hidden="true" />
-      <nav aria-label="Page sections, drawn as the constellation Hydra">
+      <nav className="hydra-nav" aria-label="Page sections, drawn as the constellation Hydra">
         <svg ref={svgRef} className="hydra">
-          <path className="hydra-line" pathLength="1" />
+          <path className="hydra-line" />
           <path className="hydra-progress" />
           {HYDRA_STARS.map((star, i) => {
             const section = SECTIONS.findIndex((s) => s.star === i);
@@ -200,9 +207,9 @@ export function HydraRail() {
             const body = (
               <>
                 <title>{`${star.name}, magnitude ${star.mag}`}</title>
-                <circle className="hydra-hit" r={r + 7} />
-                <circle r={r * 2.4} fill={colour} opacity="0.16" />
-                <circle className="hydra-star" r={r} fill={colour} style={{ animationDelay: `${-i * 0.4}s` }} />
+                <circle className="hydra-hit" r={r + 7} data-r={r + 7} />
+                <circle r={r * 2.4} data-r={r * 2.4} fill={colour} opacity="0.16" />
+                <circle className="hydra-star" r={r} data-r={r} fill={colour} style={{ animationDelay: `${-i * 0.4}s` }} />
                 {section >= 0 && <text>{SECTIONS[section].label}</text>}
               </>
             );
