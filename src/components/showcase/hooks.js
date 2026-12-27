@@ -32,6 +32,29 @@ export function useInView(ref, threshold) {
   return state;
 }
 
+export function measureTrack(element) {
+  const stage = element.querySelector(".showcase-stage");
+  const viewport = window.innerHeight;
+  const navTop = (document.querySelector("header")?.offsetHeight ?? 76) + 8;
+  const slot = element.closest(".work-slot");
+  const spacer = slot?.nextElementSibling;
+  const sticky = Boolean(slot) && getComputedStyle(slot).position === "sticky" && spacer?.matches(".work-dwell");
+  if (sticky) {
+    const gap = parseFloat(getComputedStyle(slot.parentElement).rowGap) || 0;
+    const spacerBox = spacer.getBoundingClientRect();
+    return {
+      sticky,
+      viewport,
+      // The spacer's negative margin takes back the stack's gap.
+      naturalTop: spacerBox.top - gap - parseFloat(getComputedStyle(spacer).marginTop) - slot.offsetHeight,
+      stickTop: parseFloat(getComputedStyle(slot).top),
+      dwell: spacerBox.height,
+    };
+  }
+  const box = element.getBoundingClientRect();
+  return { sticky, viewport, navTop, trackTop: box.top, trackHeight: box.height, stageHeight: stage.offsetHeight };
+}
+
 // Calls onProgress with 0..1 as the reader scrolls past `track`. See
 // lib/showcase.js for what is measured, and showcase.css for what sticks.
 export function useScrollProgress(track, onProgress, active) {
@@ -42,34 +65,10 @@ export function useScrollProgress(track, onProgress, active) {
   useEffect(() => {
     if (!active) return undefined;
     const element = track.current;
-    const stage = element.querySelector(".showcase-stage");
     let frame = 0;
     const measure = () => {
       frame = 0;
-      const viewport = window.innerHeight;
-      const navTop = (document.querySelector("header")?.offsetHeight ?? 76) + 8;
-      const slot = element.closest(".work-slot");
-      const spacer = slot?.nextElementSibling;
-      const sticky = Boolean(slot) && getComputedStyle(slot).position === "sticky" && spacer?.matches(".work-dwell");
-      if (sticky) {
-        const gap = parseFloat(getComputedStyle(slot.parentElement).rowGap) || 0;
-        const spacerBox = spacer.getBoundingClientRect();
-        callback.current(
-          scrollProgress({
-            sticky,
-            viewport,
-            // The spacer's negative margin takes back the stack's gap.
-            naturalTop: spacerBox.top - gap - parseFloat(getComputedStyle(spacer).marginTop) - slot.offsetHeight,
-            stickTop: parseFloat(getComputedStyle(slot).top),
-            dwell: spacerBox.height,
-          })
-        );
-        return;
-      }
-      const box = element.getBoundingClientRect();
-      callback.current(
-        scrollProgress({ sticky, viewport, navTop, trackTop: box.top, trackHeight: box.height, stageHeight: stage.offsetHeight })
-      );
+      callback.current(scrollProgress(measureTrack(element)));
     };
     const schedule = () => {
       frame ||= requestAnimationFrame(measure);

@@ -1,13 +1,13 @@
 // One name followed through two services: the card sparkles, the name is typed,
 // sent to a name service, turned into its other names, bundled into batches and
 // looked up in an archive. Scrolling drives the pipeline (scrolling back
-// reverses it), and Play / Pause / Replay let the reader run or replay it in
-// place without scrolling back up. Without motion it shows everything, finished.
+// reverses it), and Play / Pause / Replay auto-scroll the page through it so
+// manual scrolling always stays in sync. Without motion it shows everything, finished.
 import { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
-import { pipelineSchedule, typedText } from "../../lib/showcase";
+import { pipelineSchedule, scrollProgress, scrollYForProgress, typedText } from "../../lib/showcase";
 import { Overlay, Sparkles } from "./CardEffects";
-import { useInView, useMotionMode, useScrollProgress } from "./hooks";
+import { measureTrack, useInView, useMotionMode, useScrollProgress } from "./hooks";
 
 // An arrow from one box to the next, with any pulses travelling down it.
 function Arrow({ on, children }) {
@@ -26,20 +26,19 @@ export function ResolverPipeline({ showcase }) {
   const times = pipelineSchedule(service.endpoints.length, batches.parts.length);
   const track = useRef(null);
   const stage = useRef(null);
-  const clock = useRef(null);
   const chase = useRef(null);
+  const autoScrollTween = useRef(null);
+  const expectedY = useRef(0);
   const scrollState = useRef({ p: 0 });
-  const lastScrollP = useRef(null);
   const live = useMotionMode() === "live";
   const view = useInView(stage, 0.4);
   const [time, setTime] = useState(0);
-  const [source, setSource] = useState("scroll"); // "scroll" | "clock"
-  const [paused, setPaused] = useState(false);
+  const [autoPlaying, setAutoPlaying] = useState(false);
   const [run, setRun] = useState(0);
   const [card, setCard] = useState(null);
   const t = live ? time : times.end;
   const done = t >= times.end;
-  const held = live && ((source === "clock" && paused) || !view.now);
+  const held = live && !view.now;
 
   useEffect(() => {
     setCard(stage.current.closest(".work-panel"));
@@ -51,19 +50,14 @@ export function ResolverPipeline({ showcase }) {
     const sync = (p) => setTime(Math.round(p * times.end * 20) / 20);
     // Follows the scroll position closely, smoothing over wheel steps.
     const to = gsap.quickTo(state, "p", { duration: 0.25, ease: "power2.out", onUpdate: () => sync(state.p) });
+    let first = true;
     chase.current = (p) => {
-      if (lastScrollP.current === null) {
-        lastScrollP.current = p;
+      if (first) {
+        first = false;
         state.p = p;
         sync(p);
         return;
       }
-      if (Math.abs(p - lastScrollP.current) <= 0.002) return;
-      lastScrollP.current = p;
-      clock.current?.kill();
-      clock.current = null;
-      setSource("scroll");
-      setPaused(false);
       to(p);
     };
     return () => {
@@ -72,53 +66,81 @@ export function ResolverPipeline({ showcase }) {
     };
   }, [live, times.end]);
 
-  useEffect(() => {
-    if (source === "clock") {
-      clock.current?.paused(paused || !view.now);
-    }
-  }, [source, paused, view.now]);
+  const stopAutoScroll = () => {
+    autoScrollTween.current?.kill();
+    autoScrollTween.current = null;
+    setAutoPlaying(false);
+  };
 
-  useEffect(() => () => clock.current?.kill(), []);
+  useEffect(() => {
+    if (!autoPlaying) return undefined;
+    const onKey = (e) => {
+      if (["Space", "PageUp", "PageDown", "Home", "End", "ArrowUp", "ArrowDown"].includes(e.code)) stopAutoScroll();
+    };
+    const onScroll = () => {
+      if (Math.abs(window.scrollY - expectedY.current) > 12) stopAutoScroll();
+    };
+    window.addEventListener("wheel", stopAutoScroll, { passive: true });
+    window.addEventListener("touchstart", stopAutoScroll, { passive: true });
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("wheel", stopAutoScroll);
+      window.removeEventListener("touchstart", stopAutoScroll);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [autoPlaying]);
+
+  useEffect(() => () => autoScrollTween.current?.kill(), []);
 
   useScrollProgress(track, (p) => chase.current?.(p), live);
 
-  const startClock = (from) => {
-    gsap.killTweensOf(scrollState.current);
-    clock.current?.kill();
-    const at = { t: from };
-    const remaining = Math.max(0.05, times.end - from);
-    clock.current = gsap.to(at, {
-      t: times.end,
-      duration: remaining,
+  const startAutoScroll = (fromY, toY, duration) => {
+    autoScrollTween.current?.kill();
+    expectedY.current = fromY;
+    const state = { y: fromY };
+    autoScrollTween.current = gsap.to(state, {
+      y: toY,
+      duration,
       ease: "none",
-      paused: !view.now,
       onUpdate: () => {
-        const next = Math.floor(at.t * 10) / 10;
-        scrollState.current.p = next / times.end;
-        setTime(next);
+        expectedY.current = state.y;
+        window.scrollTo({ top: state.y, behavior: "instant" });
       },
       onComplete: () => {
-        scrollState.current.p = 1;
-        setTime(times.end);
+        autoScrollTween.current = null;
+        setAutoPlaying(false);
       },
     });
-    setSource("clock");
-    setPaused(false);
+    setAutoPlaying(true);
   };
 
   const togglePlay = () => {
-    if (done) return;
-    if (source === "scroll") {
-      startClock(t);
-    } else {
-      setPaused((p) => !p);
+    if (autoPlaying) {
+      stopAutoScroll();
+      return;
     }
+    if (done || !track.current) return;
+    const metrics = measureTrack(track.current);
+    const currentP = scrollProgress(metrics);
+    const endY = scrollYForProgress(metrics, window.scrollY, 1);
+    const remaining = Math.max(0.1, (1 - currentP) * times.end);
+    if (endY > window.scrollY) startAutoScroll(window.scrollY, endY, remaining);
   };
 
   const replay = () => {
+    if (!track.current) return;
+    stopAutoScroll();
+    const metrics = measureTrack(track.current);
+    const startY = scrollYForProgress(metrics, window.scrollY, 0);
+    const endY = scrollYForProgress(metrics, window.scrollY, 1);
+    expectedY.current = startY;
+    window.scrollTo({ top: startY, behavior: "instant" });
+    scrollState.current.p = 0;
     setTime(0);
     setRun((r) => r + 1);
-    startClock(0);
+    startAutoScroll(startY, endY, times.end);
   };
 
   const on = (from) => (t >= from ? "" : undefined);
@@ -224,7 +246,7 @@ export function ResolverPipeline({ showcase }) {
           <div className="pipe-controls">
             {/* aria-disabled, not disabled, so focus is not lost when it finishes. */}
             <button type="button" onClick={togglePlay} aria-disabled={done || undefined}>
-              {source === "clock" && !paused && !done ? "Pause" : "Play"}
+              {autoPlaying && !done ? "Pause" : "Play"}
             </button>
             <button type="button" onClick={replay}>
               Replay

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { FLIGHT_LAYOUTS, showcases } from "../data/showcases.js";
 import { projects } from "../data/projects.js";
-import { cherenkovCone, flightPaths, flightState, frameAt, LEAVE, pipelineSchedule, tourAt, scrollProgress, showcaseWarnings } from "./showcase.js";
+import { cherenkovCone, flightPaths, flightState, frameAt, LEAVE, pipelineSchedule, tourAt, scrollProgress, scrollYForProgress, showcaseWarnings } from "./showcase.js";
 
 describe("showcases", () => {
   it("every project names a showcase that exists", () => {
@@ -21,6 +21,14 @@ describe("showcases", () => {
     const flow = { sticky: false, viewport: 800, navTop: 80, trackHeight: 1400, stageHeight: 700 };
     assert.equal(scrollProgress({ ...flow, trackTop: 200 }), 0);
     assert.equal(scrollProgress({ ...flow, trackTop: -620 }), 1);
+  });
+  it("computes scrollY targets that invert scrollProgress", () => {
+    const metrics = { sticky: true, viewport: 900, stickTop: 116, dwell: 1800, naturalTop: 200 };
+    const currentY = 1200;
+    const y0 = scrollYForProgress(metrics, currentY, 0);
+    const y1 = scrollYForProgress(metrics, currentY, 1);
+    assert.equal(scrollProgress({ ...metrics, naturalTop: metrics.naturalTop + (currentY - y0) }), 0);
+    assert.equal(scrollProgress({ ...metrics, naturalTop: metrics.naturalTop + (currentY - y1) }), 1);
   });
   it("tries each endpoint in turn before the answer", () => {
     const schedule = pipelineSchedule(3, 2);

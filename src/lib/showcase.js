@@ -27,13 +27,24 @@ export const showcaseWarnings = (projects, showcases) =>
 //           would be if it did not stick, `dwell` the empty space after it.
 //   flow:   the showcase may stick inside its own `track`; the track is taller
 //           than the stage by the runway.
-export function scrollProgress({ sticky, viewport, navTop, naturalTop, stickTop, dwell, trackTop, trackHeight, stageHeight }) {
+export function scrollBounds({ sticky, viewport, navTop, naturalTop, stickTop, dwell, trackTop, trackHeight, stageHeight }) {
   const top = sticky ? naturalTop : trackTop;
   const runway = sticky ? 0 : Math.max(0, trackHeight - stageHeight);
   // Flow layouts with a runway start once most of the stage is on screen.
   const start = viewport * (sticky ? 0.45 : runway > 0 ? 0.25 : 0.6);
   const end = sticky ? stickTop - dwell * 0.85 : navTop - runway;
+  return { top, start, end };
+}
+
+export function scrollProgress(metrics) {
+  const { top, start, end } = scrollBounds(metrics);
   return clamp01((start - top) / Math.max(1, start - end));
+}
+
+export function scrollYForProgress(metrics, currentScrollY, targetP) {
+  const { top, start, end } = scrollBounds(metrics);
+  const targetTop = start - clamp01(targetP) * (start - end);
+  return Math.max(0, currentScrollY + (top - targetTop));
 }
 
 // ---- Module tour -----------------------------------------------------------
