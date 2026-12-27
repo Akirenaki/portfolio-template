@@ -4,12 +4,12 @@ import { TechStack } from "./TechStack";
 import { ScaleBadge } from "./ScaleBadge";
 import { ContentGate } from "./ContentGate";
 import { LinkedText } from "./LinkedText";
-import { Motif } from "./home/motifs";
 import { getProjectSourceCodes } from "../data/projects";
 
 // size="lg" is used for exactly one featured slot per row so the grid reads
 // as curated rather than a uniform card kit - see Home.jsx / Work.jsx.
-export function ProjectCard({ project, size = "md" }) {
+// `media` replaces the cover image (the homepage puts a showcase there).
+export function ProjectCard({ project, size = "md", media, mediaLayout }) {
   const isLarge = size === "lg";
   // "panel": the homepage's full-width stacked card, image beside the text.
   const isPanel = size === "panel";
@@ -20,21 +20,26 @@ export function ProjectCard({ project, size = "md" }) {
   return (
     <ContentGate item={project} title={project.title} className={isLarge ? "md:col-span-2" : ""}>
     <article
-      data-tilt={isPanel || undefined}
+      // A tilting card would be hard to read while its showcase plays.
+      data-tilt={(isPanel && !media) || undefined}
+      data-showcase={media ? (mediaLayout ?? "") : undefined}
       className={`${isPanel ? "work-panel relative " : ""}group flex flex-col overflow-hidden border border-blush bg-surface transition-colors hover:border-accent-deep ${
         isLarge ? "md:col-span-2" : ""
       }`}
     >
-      <Link to={`/work/${project.slug}`} className={isPanel ? "work-panel-media block" : "block"}>
-        <ProjectMedia
-          project={project}
-          aspect={isLarge || isMini || isPanel ? "21/9" : "16/9"}
-        />
-      </Link>
+      {media ? (
+        <div className="work-panel-media">{media}</div>
+      ) : (
+        <Link to={`/work/${project.slug}`} className={isPanel ? "work-panel-media block" : "block"}>
+          <ProjectMedia
+            project={project}
+            aspect={isLarge || isMini || isPanel ? "21/9" : "16/9"}
+          />
+        </Link>
+      )}
 
-      <div className="relative isolate flex flex-1 flex-col gap-3 p-6">
-        {isPanel && <Motif name={project.homepageMotif} />}
-        <div className="flex items-baseline justify-between gap-3">
+      <div className="work-panel-body relative isolate flex flex-1 flex-col gap-3 p-6">
+        <div className="work-panel-meta flex items-baseline justify-between gap-3">
           <span className="flex items-center gap-2 text-xs text-ink-soft">
             <ScaleBadge scale={project.scale} />
             {project.dateRange}
@@ -42,21 +47,21 @@ export function ProjectCard({ project, size = "md" }) {
           <span className="text-right text-xs text-ink-soft">{project.role}</span>
         </div>
 
-        <h3 className={`font-display font-medium text-ink ${isLarge || isPanel ? "text-2xl" : isMini ? "text-lg" : "text-xl"}`}>
+        <h3 className={`work-panel-title font-display font-medium text-ink ${isLarge || isPanel ? "text-2xl" : isMini ? "text-lg" : "text-xl"}`}>
           <Link to={`/work/${project.slug}`} className="hover:text-accent-deep">
             {project.title}
           </Link>
         </h3>
 
-        {project.highlight && <p className="text-sm font-medium text-accent-deep">{project.highlight}</p>}
+        {project.highlight && <p className="work-panel-highlight text-sm font-medium text-accent-deep">{project.highlight}</p>}
 
         <p className={`text-sm leading-relaxed text-ink-soft ${isPanel ? "work-panel-summary" : ""}`}><LinkedText text={project.summary} /></p>
 
-        <div className="mt-1">
+        <div className="work-panel-chips mt-1">
           <TechStack visible={project.stack.visible} hidden={project.stack.hidden} />
         </div>
 
-        <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-3 text-sm">
+        <div className="work-panel-links mt-auto flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-3 text-sm">
           <Link to={`/work/${project.slug}`} className="text-accent-deep hover:underline">
             Read the case study
           </Link>

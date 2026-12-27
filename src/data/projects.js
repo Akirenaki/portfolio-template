@@ -30,8 +30,8 @@
 // its options from whatever values appear here.
 //
 // Optional fields:
-//   homepageMotif  the drawing the homepage pairs with the project; one of
-//              HOMEPAGE_MOTIFS below. Leave it out for no motif.
+//   showcase   the demonstration the homepage shows in place of the cover image:
+//              a key of showcases in data/showcases.js. Leave it out for none.
 //   highlight  one line of recognition shown on the card ("Top 5 finalist ...")
 //   scaleNote  one line on the case-study page about why the project is that size
 //   readFirst  optional lock requirements for its card and case study. See
@@ -68,9 +68,6 @@ export const SCALES = {
   },
 };
 
-// trajectory: Starship V3. light-cone: Project Cherenkov. cross-match: Taraka Sutra.
-export const HOMEPAGE_MOTIFS = ["trajectory", "light-cone", "cross-match"];
-
 export const projects = [
   {
     slug: "example-flagship-project",
@@ -91,8 +88,8 @@ export const projects = [
       language: ["JavaScript", "SQL"],
       tool: ["Node.js", "Tailwind CSS"],
     },
-    // Optional homepage drawing: one of HOMEPAGE_MOTIFS.
-    homepageMotif: "trajectory",
+    // Optional homepage demonstration: a key of showcases in data/showcases.js.
+    showcase: "example-flight",
     featured: true,
     priority: true,
     links: { repo: "https://github.com/your-username/example-flagship-project", demo: null, presentation: null, document: null, video: null },
@@ -133,7 +130,7 @@ export const projects = [
       language: ["Python"],
       tool: ["pandas"],
     },
-    homepageMotif: "cross-match",
+    showcase: "example-pipeline",
     featured: false,
     priority: false,
     links: { repo: null, demo: null, presentation: null, document: null, video: null },

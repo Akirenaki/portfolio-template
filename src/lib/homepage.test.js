@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { experience } from "../data/experience.js";
-import { featuredWarnings, motifWarnings, onHome, parseDateRange, timeline, axisPosition, overlaps } from "./homepage.js";
+import { featuredWarnings, onHome, parseDateRange, timeline, axisPosition, overlaps } from "./homepage.js";
 
 const now = new Date("2026-12-23T00:00:00Z");
 
@@ -9,10 +9,6 @@ describe("homepage", () => {
   it("warns only above three featured items", () => {
     assert.deepEqual(featuredWarnings({ awards: [1, 2, 3] }), []);
     assert.equal(featuredWarnings({ awards: [1, 2, 3, 4] }).length, 1);
-  });
-  it("warns about an unknown motif, not a missing one", () => {
-    const list = [{ slug: "a" }, { slug: "b", homepageMotif: "orbit" }, { slug: "c", homepageMotif: "other" }];
-    assert.equal(motifWarnings(list, ["orbit"]).length, 1);
   });
   it("follows featured, and inCV only when featured is absent", () => {
     const items = [

@@ -1,0 +1,215 @@
+/* The homepage showcases. Every rule starts from the finished state; motion is
+   only added under [data-mode="live"] or by script. */
+
+/* A card holding a showcase must not become a scroll box, or nothing inside it
+   could stick. */
+.work-panel[data-showcase] { overflow: clip; }
+.showcase-track { position: relative; height: 100%; }
+.showcase-stage { container-type: inline-size; position: relative; height: 100%; margin: 0; background: var(--color-surface); }
+.showcase-runway { height: 0; }
+.showcase-caption { padding: 0.5rem 0.75rem 0.75rem; font-size: 0.75rem; line-height: 1.4; color: var(--color-ink-soft); text-align: center; }
+/* Nothing sticks over a keyboard user's focus. */
+.showcase-stage button:focus-visible { outline: 2px solid var(--color-accent-deep); outline-offset: 2px; }
+
+/* The work stack with showcases: the card stays put while its showcase plays,
+   and the space after it is how long it stays. */
+.work-dwell { display: none; }
+.work-stack[data-showcases] { gap: 1.5rem; }
+@media (min-width: 1000px) and (min-height: 690px) {
+  .work-stack[data-showcases][data-live] { gap: 14vh; }
+  [data-live] > .work-slot { position: sticky; top: calc(5.5rem + var(--n) * min(14px, 56px / var(--count))); }
+  [data-live] > .work-dwell { display: block; margin-top: -14vh; }
+  [data-live] > .work-dwell[data-kind="module-tour"] { height: 200vh; }
+  [data-live] > .work-dwell[data-kind="resolver-pipeline"] { height: 200vh; }
+  [data-live] > .work-dwell[data-kind="flight-profile"] { height: 110vh; }
+}
+/* Narrower screens: no stack. The showcase itself sticks inside a taller track
+   and fills the screen while it does. */
+@media (max-width: 999px) and (min-height: 560px) {
+  [data-live] .showcase-track .showcase-stage { position: sticky; top: 5rem; }
+  [data-live] .showcase-track[data-kind="flight"] .showcase-stage { height: calc(100svh - 5.5rem); max-height: 52rem; }
+  [data-live] .showcase-track[data-kind="tour"] .showcase-stage { min-height: calc(100svh - 5.5rem); }
+  [data-live] .showcase-track[data-kind="flight"] .showcase-runway { height: 90vh; }
+  [data-live] .showcase-track[data-kind="pipeline"] .showcase-runway { height: 210vh; }
+  [data-live] .showcase-track[data-kind="tour"] .showcase-runway { height: 210vh; }
+}
+
+/* ---- Flight profile ------------------------------------------------------ */
+.flight { display: flex; flex-direction: column; min-height: min(30rem, 74svh); background: linear-gradient(#efdcec, var(--color-surface) 80%); }
+.flight-view { position: relative; flex: 1; min-height: 20rem; }
+.flight-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.flight-narrow { display: none; }
+@container (max-width: 419px) {
+  .flight-wide { display: none; }
+  .flight-narrow { display: block; }
+}
+.flight-ground { stroke: var(--color-ink-soft); stroke-width: 1.5; }
+.flight-pad { fill: none; stroke: var(--color-ink); stroke-width: 3; }
+.flight-trail { fill: none; stroke-width: 2.5; stroke-linecap: round; }
+.flight-trail-ascent { stroke: var(--color-ink-soft); }
+.flight-trail-upper { stroke: var(--color-accent-deep); }
+.flight-trail-booster { stroke: var(--color-blue-deep); }
+.flight-upper { fill: var(--color-accent-deep); stroke: var(--color-ink); stroke-width: 1.2; }
+.flight-booster { fill: #fff; stroke: var(--color-blue-deep); stroke-width: 1.8; }
+.flight-fins { stroke: var(--color-blue-deep); stroke-width: 3; }
+.flight-band { stroke: var(--color-blue-deep); stroke-width: 3; }
+.flight-legs path { fill: none; stroke: var(--color-ink); stroke-width: 2; stroke-linecap: round; }
+.flight-flame { fill: #e8813a; }
+.flight-flame-core { fill: #ffd98a; }
+.flight-smoke { fill: #cdbfd3; }
+.flight-spark { fill: none; stroke: var(--color-accent); stroke-width: 1.5; stroke-dasharray: 3 5; }
+.flight-svg text { font: 600 14px var(--font-body); fill: var(--color-ink); paint-order: stroke; stroke: var(--color-surface); stroke-width: 4px; }
+.flight-svg .flight-burn-label { fill: #a4501a; }
+
+/* ---- Effects over a card ------------------------------------------------- */
+.card-effects { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
+.cherenkov-mover { position: absolute; top: 50%; left: 0; width: 0; height: 0; opacity: 0; visibility: hidden; color: #20bcf8; }
+.cherenkov { position: absolute; left: -300px; top: -210px; max-width: none; overflow: visible; }
+.sparkle { position: absolute; width: var(--size); height: var(--size); filter: drop-shadow(0 0 5px currentColor); opacity: 0; animation: sparkle 1.5s var(--late) ease-in-out both; }
+.sparkle i { display: block; width: 100%; height: 100%; background: currentColor; clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+.sparkles[data-held] .sparkle { animation-play-state: paused; }
+@keyframes sparkle { 0%, 100% { opacity: 0; transform: scale(0.2) rotate(0); } 50% { opacity: 1; transform: scale(1.15) rotate(45deg); } }
+
+/* A showcase across the whole card, with the project's text underneath. */
+@media (min-width: 1000px) {
+  .work-panel[data-showcase="wide"] { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  [data-showcase="wide"] .showcase-stage { height: 22rem; }
+  [data-showcase="wide"] .work-panel-body { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-areas: "meta chips" "title chips" "highlight links" "summary links"; grid-template-rows: auto auto auto 1fr; column-gap: 2rem; row-gap: 0.375rem; padding: 0.875rem 1.5rem 1rem; }
+  [data-showcase="wide"] .work-panel-meta { grid-area: meta; }
+  [data-showcase="wide"] .work-panel-title { grid-area: title; }
+  [data-showcase="wide"] .work-panel-highlight { grid-area: highlight; }
+  [data-showcase="wide"] .work-panel-summary { grid-area: summary; -webkit-line-clamp: 2; }
+  [data-showcase="wide"] .work-panel-chips { grid-area: chips; align-self: end; margin: 0; }
+  [data-showcase="wide"] .work-panel-links { grid-area: links; margin: 0; padding: 0; align-self: start; }
+}
+
+/* ---- Module tour --------------------------------------------------------- */
+.tour { display: flex; flex-direction: column; justify-content: center; overflow: hidden; padding: 0.75rem; background: var(--fig-page, var(--color-paper)); color: var(--fig-text, var(--color-ink)); font-size: 0.75rem; line-height: 1.45; }
+.tour-frames { display: grid; flex: 1; min-height: 0; }
+.tour-frame { min-width: 0; min-height: 0; }
+/* One frame at a time, each fading out as the next fades in. */
+.tour:not([data-mode="static"]) .tour-frame { grid-area: 1 / 1; align-self: center; opacity: 0; visibility: hidden; }
+.tour:not([data-mode="static"]) .tour-frame[data-active] { opacity: 1; visibility: visible; }
+.tour[data-mode="live"] .tour-frame { transform: translateY(8px); transition: opacity 0.3s, transform 0.3s, visibility 0s 0.3s; }
+.tour[data-mode="live"] .tour-frame[data-active] { transform: none; transition: opacity 0.45s 0.25s, transform 0.45s 0.25s, visibility 0s 0.25s; }
+.tour[data-mode="live"] .tour-frame[data-kind="cards"] { transition-delay: 0s; }
+.tour[data-mode="static"] .tour-frames { gap: 1.5rem; }
+.tour[data-mode="static"] .tour-page { height: auto; mask-image: none; }
+
+.tour-tabs { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.5rem; }
+.tour-tabs button { min-height: 1.75rem; padding: 0.125rem 0.625rem; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--fig-muted); font-size: 0.7rem; cursor: pointer; }
+.tour-tabs button[aria-pressed="true"] { border-color: var(--fig-primary); color: var(--fig-primary); background: #fff; }
+
+.tour h4 { font-size: 1rem; font-weight: 600; font-family: var(--font-body); }
+.tour h4 span { color: var(--fig-primary); font-family: var(--font-mono); font-size: 0.8rem; }
+.tour-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; padding-bottom: 0.375rem; margin-bottom: 0.625rem; border-bottom: 1px solid color-mix(in srgb, var(--fig-grid) 40%, transparent); }
+.tour-head p { color: var(--fig-muted); text-transform: uppercase; font-family: var(--font-mono); font-size: 0.65rem; }
+.tour-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+@container (min-width: 760px) {
+  .tour-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
+}
+.tour-box { border: 1px solid var(--fig-primary); border-radius: 5px; background: var(--fig-surface, #fff); }
+.tour-cards .tour-box { display: flex; flex-direction: column; }
+.tour-cards h5 { padding: 0.5rem 0.625rem 0; font-size: 0.875rem; font-weight: 700; }
+.tour-bar { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.25rem 0.625rem; border-bottom: 1px solid color-mix(in srgb, var(--fig-grid) 40%, transparent); font-family: var(--font-mono); font-size: 0.65rem; text-transform: uppercase; }
+.tour-bar b { color: var(--fig-primary); text-transform: none; }
+.tour-bar span { color: var(--fig-muted); }
+.tour-card-body { flex: 1; padding: 0.25rem 0.625rem 0.5rem; color: var(--fig-muted); }
+.tour-card-foot { padding: 0.25rem 0.625rem; border-top: 1px solid color-mix(in srgb, var(--fig-grid) 40%, transparent); font-family: var(--font-mono); font-size: 0.6rem; text-transform: uppercase; color: var(--fig-muted); }
+
+/* A page excerpt, blurred and faded at both ends into the background. */
+.tour-page { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0.75rem; height: 19rem; overflow: hidden; padding: 1.25rem 0.5rem 0; mask-image: linear-gradient(transparent, #000 2.25rem, #000 calc(100% - 4.5rem), transparent); }
+.tour-prose { max-width: 36rem; font-size: 0.8125rem; line-height: 1.6; }
+.tour-kicker { font-family: var(--font-mono); font-size: 0.65rem; text-transform: uppercase; color: var(--fig-primary); }
+.tour-prose h4 { font-size: 1.35rem; line-height: 1.25; margin-bottom: 0.375rem; }
+.tour-lede { color: var(--fig-muted); }
+.tour-prose h5 { margin: 0.75rem 0 0.25rem; font-size: 0.95rem; font-weight: 700; }
+.tour-prose div p + p { margin-top: 0.5rem; }
+.tour-figure > p { font-family: var(--font-mono); font-size: 0.65rem; color: var(--fig-primary); text-align: center; }
+.tour-figure svg { display: block; width: 100%; height: auto; max-height: 15rem; font-family: var(--font-body); }
+@container (min-width: 560px) {
+  .tour-page { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1.5rem; padding-inline: 1.5rem; }
+  .tour-figure { align-self: center; }
+}
+/* A soft blur under the fade. */
+.tour-page::before, .tour-page::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; height: 2.5rem; pointer-events: none; backdrop-filter: blur(2px); }
+.tour-page::before { top: 0; mask-image: linear-gradient(#000, transparent); }
+.tour-page::after { bottom: 0; height: 4.5rem; mask-image: linear-gradient(transparent, #000); }
+
+/* A narrow screen shows more of the page: the figure comes in under the fade. */
+@container (max-width: 559px) {
+  .tour-page { height: min(34rem, 66svh); }
+}
+.tour[data-mode="static"] .tour-page { height: auto; }
+.tour-quizbox { max-width: 44rem; margin-inline: auto; }
+.tour-quiz { padding: 0.5rem 0.625rem; }
+.tour-prompt { font-size: 0.8125rem; font-weight: 600; }
+.tour-instruction { margin: 0.25rem 0; color: var(--fig-muted); }
+.tour-quiz ul { display: flex; flex-direction: column; gap: 0.2rem; }
+.tour-choice { display: flex; gap: 0.5rem; align-items: flex-start; padding: 0.2rem 0.5rem; border-left: 3px solid transparent; }
+.tour-choice[data-correct="true"] { border-left-color: var(--fig-secondary); background: color-mix(in srgb, var(--fig-primary) 12%, #fff); }
+.tour-choice i { flex: none; display: grid; place-items: center; width: 0.875rem; height: 0.875rem; margin-top: 0.1rem; border: 1px solid var(--fig-grid); border-radius: 2px; font-style: normal; font-size: 0.65rem; line-height: 1; }
+.tour-choice[data-correct="true"] i { border-color: var(--fig-secondary); background: var(--fig-secondary); color: #fff; }
+.tour-explanation { margin-top: 0.375rem; color: var(--fig-muted); }
+
+/* The cards appear as the particle passes them. */
+.tour[data-mode="live"]:not([data-seen]) .tour-part { opacity: 0; }
+.tour[data-mode="live"][data-seen] .tour-part { animation: tour-part 0.5s calc(var(--x) * var(--crossing) * 0.75) both; }
+@keyframes tour-part { from { opacity: 0; transform: translateX(-12px); filter: blur(4px); } }
+
+/* ---- Resolver pipeline --------------------------------------------------- */
+.pipeline { display: flex; flex-direction: column; justify-content: center; gap: 0.5rem; padding: 0.75rem; background: linear-gradient(160deg, #f4ecfb, var(--color-paper) 45%, #fdeef6); font-size: 0.75rem; line-height: 1.4; }
+.pipe-flow { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.pipe-step { opacity: 0; transition: opacity 0.4s, transform 0.4s; }
+.pipe-step[data-on] { opacity: 1; }
+.pipe-box { padding: 0.3rem 0.875rem; border: 1.5px solid var(--color-blue-deep); border-radius: 8px; background: #fff; }
+.pipe-query { display: flex; align-items: center; gap: 0.625rem; border-color: var(--color-accent-deep); color: var(--color-ink-soft); }
+.pipe-query p { min-width: 9ch; text-align: left; font-family: var(--font-mono); font-size: 0.9rem; color: var(--color-ink); }
+.pipe-caret { display: inline-block; width: 1px; height: 1em; margin-left: 1px; vertical-align: middle; background: var(--color-ink); }
+.pipe-node { font-weight: 700; color: var(--color-blue-deep); transition: border-color 0.3s, box-shadow 0.3s, opacity 0.4s; }
+.pipe-node[data-result="ok"] { border-color: #1a7f37; box-shadow: 0 0 0 3px rgb(26 127 55 / 0.12); }
+.pipe-arrow { position: relative; width: 12px; height: 2rem; margin-block: 0.125rem; }
+.pipe-arrow svg { width: 100%; height: 100%; fill: none; stroke: var(--color-ink-soft); stroke-width: 1.5; }
+.pipe-pulse { position: absolute; top: 0; left: 50%; display: grid; place-items: center; width: 1rem; height: 1rem; margin-left: -0.5rem; border-radius: 50%; background: var(--color-accent); color: #fff; font-size: 0.6rem; box-shadow: 0 0 0 4px rgb(216 87 156 / 0.25), 0 0 14px 6px rgb(216 87 156 / 0.45); animation: pipe-pulse var(--flight) ease-in both; }
+@keyframes pipe-pulse { from { transform: translateY(-0.5rem) scale(0.6); } 85% { opacity: 1; } to { transform: translateY(1.5rem) scale(1); opacity: 0; } }
+@media (min-width: 1000px) {
+  .pipeline { font-size: 0.8125rem; }
+}
+.pipeline[data-held] :is(.pipe-pulse, .pipe-caret) { animation-play-state: paused; }
+.pipe-urls { margin-top: 0.25rem; }
+.pipe-urls li { display: flex; justify-content: center; align-items: baseline; gap: 0.375rem; visibility: hidden; }
+.pipe-urls li[data-tried] { visibility: visible; }
+.pipe-urls code { font-size: 0.65rem; overflow-wrap: anywhere; text-align: left; }
+.pipe-urls i { flex: none; width: 1em; font-style: normal; font-weight: 700; }
+.pipe-urls li[data-result="ok"] { color: #1a7f37; }
+.pipe-urls li[data-result="failed"] { color: #b42318; }
+.pipe-caveat { font-size: 0.65rem; color: var(--color-ink-soft); }
+
+.pipe-names { display: flex; flex-direction: column; gap: 0.375rem; margin-top: 0.375rem; width: 100%; }
+/* While playing, the names and their batches share one spot. */
+.pipeline[data-live] .pipe-names { display: grid; align-items: center; justify-items: center; min-height: 3.75rem; }
+.pipeline[data-live] .pipe-names > * { grid-area: 1 / 1; }
+.pipe-aliases { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem; }
+.pipe-aliases li { padding: 0.1rem 0.375rem; border: 1px solid var(--color-blush); border-radius: 3px; background: #fff; font-family: var(--font-mono); font-size: 0.65rem; white-space: pre; transition: transform 0.45s calc(var(--i) * 70ms) cubic-bezier(0.2, 1.4, 0.4, 1), opacity 0.3s calc(var(--i) * 70ms); }
+.pipeline[data-live] .pipe-aliases:not([data-on]) li { opacity: 0; transform: translateY(-2.5rem) scale(0.2); }
+.pipeline[data-live] .pipe-aliases[data-bundled] li { opacity: 0; transform: translate(var(--dx), 0) scale(0.3); transition-delay: 0s; }
+.pipe-aliases .pipe-count { border-color: var(--color-accent-deep); background: var(--color-accent-deep); color: #fff; }
+.pipe-batches { display: flex; justify-content: center; gap: 0.5rem; }
+.pipe-batches li { display: flex; flex-direction: column; padding: 0.25rem 1rem; border: 1.5px solid var(--color-accent); border-radius: 8px; background: #fff; }
+.pipe-batches li { transition: opacity 0.4s, transform 0.4s; }
+.pipe-batches li[data-sent] { opacity: 0.35; transform: translateY(6px) scale(0.9); }
+.pipeline:not([data-live]) .pipe-names { margin-bottom: 0.25rem; }
+
+.pipe-archive { position: relative; margin-top: 0.875rem; }
+.pipe-badge { position: absolute; z-index: 1; bottom: 100%; right: -3rem; margin-bottom: -0.5rem; display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.125rem 0.625rem; border: 1px solid #9ad6ae; border-radius: 999px; background: #dcfce7; color: #1a7f37; font-weight: 700; opacity: 0; transform: scale(1.8); transition: opacity 0.25s, transform 0.35s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.pipe-badge[data-on] { opacity: 1; transform: none; }
+.pipe-badge svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2.2; }
+.pipe-result { margin-top: 0.375rem; }
+.pipe-result strong { display: block; font-family: var(--font-display); font-size: 1.25rem; }
+.pipe-result span { font-size: 0.65rem; color: var(--color-ink-soft); }
+.pipe-controls { display: flex; justify-content: center; gap: 0.5rem; }
+.pipe-controls button { min-height: 1.75rem; min-width: 4.5rem; border: 1px solid var(--color-blush); border-radius: 999px; background: transparent; color: var(--color-accent-deep); font-size: 0.7rem; cursor: pointer; }
+.pipe-controls button[aria-disabled="true"] { opacity: 0.45; cursor: default; }
+@media (prefers-reduced-motion: reduce) {
+  .pipe-step, .pipe-aliases li, .pipe-batches li, .pipe-badge { transition: none; }
+}

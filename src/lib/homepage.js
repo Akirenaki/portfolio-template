@@ -11,11 +11,6 @@ export function featuredWarnings(sections) {
     .map(([name, items]) => `Homepage: ${name} has ${items.length} featured items (recommended: ${HOME_LIMIT} or fewer).`);
 }
 
-export const motifWarnings = (projects, allowed) =>
-  projects
-    .filter((p) => p.homepageMotif !== undefined && !allowed.includes(p.homepageMotif))
-    .map((p) => `Homepage: "${p.slug}" has an unknown homepageMotif "${p.homepageMotif}" (use ${allowed.join(", ")}).`);
-
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
 function parseMonth(text) {

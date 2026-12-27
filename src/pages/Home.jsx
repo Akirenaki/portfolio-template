@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { Fragment, useRef } from "react";
 import { Link } from "react-router";
 import { profile } from "../data/profile";
 import { awards, certifications } from "../data/awards";
@@ -20,7 +20,11 @@ import { SectionHeading } from "../components/home/SectionHeading";
 import { TechPanels } from "../components/home/TechPanels";
 import { useHomeMotion } from "../components/home/useHomeMotion";
 import { WritingBook } from "../components/home/WritingBook";
+import { useMotionMode } from "../components/showcase/hooks";
+import { Showcase } from "../components/showcase/Showcase";
+import { showcases } from "../data/showcases";
 import { onHome } from "../lib/homepage";
+import { showcaseFor } from "../lib/showcase";
 import { buildMeta, profilePageJsonLd } from "../lib/seo";
 import "./home.css";
 
@@ -60,6 +64,8 @@ export function Home() {
   const rootRef = useRef(null);
   useHomeMotion(rootRef);
   const projects = getOrderedFeaturedProjects();
+  const hasShowcases = projects.some((p) => showcaseFor(p, showcases));
+  const live = useMotionMode() === "live";
 
   return (
     <div ref={rootRef} className="home">
@@ -176,12 +182,24 @@ export function Home() {
       </div>
 
       <Section id="works" title="Works" band="light" more={{ to: "/work", label: "View all projects" }}>
-        <div className="work-stack" style={{ "--count": projects.length }}>
-          {projects.map((project, i) => (
-            <div key={project.slug} className="work-slot" style={{ "--n": i }}>
-              <ProjectCard project={project} size="panel" />
-            </div>
-          ))}
+        <div
+          className="work-stack"
+          style={{ "--count": projects.length }}
+          data-showcases={hasShowcases || undefined}
+          data-live={(hasShowcases && live) || undefined}
+        >
+          {projects.map((project, i) => {
+            const showcase = showcaseFor(project, showcases);
+            return (
+              <Fragment key={project.slug}>
+                <div className="work-slot" style={{ "--n": i }}>
+                  <ProjectCard project={project} size="panel" media={showcase && <Showcase showcase={showcase} />} mediaLayout={showcase?.layout} />
+                </div>
+                {/* How long the card stays stuck while its showcase plays. */}
+                {hasShowcases && <div className="work-dwell" data-kind={showcase?.type} aria-hidden="true" />}
+              </Fragment>
+            );
+          })}
         </div>
       </Section>
 

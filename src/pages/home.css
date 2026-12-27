@@ -87,42 +87,15 @@ body:has(.home) header { background-color: var(--color-paper); }
 @media (max-width: 999px) {
   .work-panel-media .thumb-tone { aspect-ratio: 16 / 9 !important; }
 }
-@media (min-width: 851px) and (min-height: 680px) {
-  .work-stack { gap: 14vh; }
+@media (min-width: 851px) and (min-height: 690px) {
+  .work-stack:not([data-showcases]) { gap: 14vh; }
   /* The offsets share 56px between them, so any number of panels still fits. */
-  .work-slot { position: sticky; top: calc(5.5rem + var(--n) * min(14px, 56px / var(--count))); }
+  .work-stack:not([data-showcases]) .work-slot { position: sticky; top: calc(5.5rem + var(--n) * min(14px, 56px / var(--count))); }
 }
 /* Shorter screens: keep a whole stacked panel in view. */
 @media (min-width: 851px) and (max-width: 999px) {
   .work-panel-media .thumb-tone { aspect-ratio: 21 / 9 !important; max-height: 30vh; }
 }
-
-/* One motif per project (components/home/motifs.jsx). */
-.motif { flex: none; }
-.motif-trajectory, .motif-match { width: 100%; max-width: 20rem; height: 3rem; overflow: visible; }
-.motif-trajectory path { fill: none; }
-.motif-trajectory .motif-ground { stroke: var(--color-ink-soft); stroke-width: 1.5; }
-.motif-trajectory .motif-route { stroke: var(--color-blush); stroke-width: 1.5; stroke-dasharray: 3 4; }
-.motif-trajectory .motif-flight { stroke: var(--color-accent-deep); stroke-width: 2.5; stroke-linecap: round; }
-.motif-trajectory circle { fill: var(--color-accent-deep); }
-.motif-trajectory .motif-touchdown { fill: var(--color-blue-deep); }
-.motif-match path { stroke: #8a6cc9; stroke-width: 1.5; }
-.motif-first { fill: var(--color-accent-deep); }
-.motif-second { fill: var(--color-surface); stroke: var(--color-blue); stroke-width: 2; }
-.motif-cone { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; opacity: 0; transform: translateX(-2rem); transition: opacity 0.5s, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
-.work-panel:hover .motif-cone, .work-panel:focus-within .motif-cone { opacity: 0.45; transform: none; }
-.motif-cone .motif-edge, .motif-cone .motif-track { fill: none; stroke: var(--color-blue); stroke-width: 1; }
-.motif-cone .motif-track { stroke-dasharray: 2 5; }
-.motif-cone circle { fill: var(--color-blue-deep); }
-/* Drawn with scroll where the browser can; otherwise already complete. */
-@supports (animation-timeline: view()) {
-  .work-panel { view-timeline: --panel block; }
-  .motif-flight { stroke-dasharray: 1; animation: draw linear both; animation-timeline: --panel; animation-range: entry 20% cover 50%; }
-  .motif-touchdown { animation: appear linear both; animation-timeline: --panel; animation-range: cover 48% cover 52%; }
-  .motif-match path { stroke-dasharray: 1; animation: draw linear both; animation-timeline: --panel; animation-range: cover calc(14% + var(--i) * 4%) cover calc(24% + var(--i) * 4%); }
-}
-@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes appear { from { opacity: 0; } }
 
 /* Awards showcase. */
 /* Vertical swipes still scroll the page; sideways ones turn the awards. */
