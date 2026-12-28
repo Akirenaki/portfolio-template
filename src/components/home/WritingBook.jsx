@@ -8,6 +8,7 @@ import { useGSAP } from "@gsap/react";
 import { SECTIONS } from "../../data/writing";
 import { paginate } from "../../lib/book";
 import { ContentGate } from "../ContentGate";
+import { LinkedText } from "../LinkedText";
 import { WritingEmblem } from "../WritingEmblem";
 
 gsap.registerPlugin(useGSAP);
@@ -31,6 +32,11 @@ function Entry({ entry }) {
             <p className="entry-meta">
               {entry.type} · In {entry.language}
             </p>
+            {entry.summary && (
+              <p className="entry-summary">
+                <LinkedText text={entry.summary} />
+              </p>
+            )}
           </div>
         </ContentGate>
       </div>

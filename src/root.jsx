@@ -1,8 +1,10 @@
 import { StrictMode, useEffect } from "react";
 import { isBot } from "isbot";
-import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation } from "react-router";
+import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation, useMatches } from "react-router";
 import { CorruptedScreen } from "./components/CorruptedScreen";
 import { GlobalLocksProvider } from "./components/GlobalLocks";
+import { createVisitQueue, isPrintButtonVisit, landingReferrer, pathToCount } from "./lib/analytics";
+import { startVisitGate } from "./lib/visit-gate";
 import "./index.css";
 
 // Layout wraps both the page (the default export below) and any error
@@ -46,6 +48,7 @@ export function Layout({ children }) {
 // GoatCounter analytics (cookieless). The script is loaded once, then each
 // route change is counted manually, because React Router navigates without
 // full page loads and GoatCounter would otherwise only see the first page.
+// Nothing is counted until there is a sign of a person (lib/visit-gate.js).
 // TEMPLATE: set to your own GoatCounter endpoint ("https://CODE.goatcounter.com/count") to enable analytics.
 const GOATCOUNTER_URL = "";
 let gcLoader = null;
@@ -68,28 +71,53 @@ function loadGoatCounter() {
   return gcLoader;
 }
 
+function sendToGoatCounter(hit) {
+  loadGoatCounter().then(() => {
+    window.goatcounter?.count?.(hit);
+  });
+}
+
+// One queue per page load. There is none while the pages are prerendered.
+const visit =
+  typeof window === "undefined"
+    ? null
+    : createVisitQueue({
+        send: sendToGoatCounter,
+        referrer: landingReferrer(window.location.search, document.referrer),
+      });
+
+// Self-identified bots and browsers under automation are never counted.
+function isAutomated() {
+  return isBot(navigator.userAgent) || navigator.webdriver;
+}
+
 function Analytics() {
   const { pathname } = useLocation();
+  const routeId = useMatches().at(-1)?.id;
 
   useEffect(() => {
-    // Exclude known bots and crawlers based on their User-Agent.
-    if (typeof navigator !== "undefined" && isBot(navigator.userAgent)) {
-      return;
-    }
+    if (isAutomated()) return;
 
-    // Exclude browser sessions explicitly controlled by automation.
-    if (typeof navigator !== "undefined" && navigator.webdriver) {
-      return;
-    }
-
-    // Avoid counting the same route more than once.
+    // Avoid counting the same route more than once in a row.
     if (lastCounted === pathname) return;
     lastCounted = pathname;
 
-    loadGoatCounter().then(() => {
-      window.goatcounter?.count?.({ path: pathname });
-    });
-  }, [pathname]);
+    visit.page(pathToCount(pathname, routeId), document.title);
+  }, [pathname, routeId]);
+
+  useEffect(() => {
+    if (isAutomated() || visit.isOpen) return undefined;
+
+    // Load the script straight away (this sends nothing), so that
+    // #toggle-goatcounter works without waiting for the gate.
+    loadGoatCounter();
+
+    if (isPrintButtonVisit(window.location.pathname, window.location.search)) {
+      visit.open();
+      return undefined;
+    }
+    return startVisitGate(() => visit.open());
+  }, []);
 
   return null;
 }

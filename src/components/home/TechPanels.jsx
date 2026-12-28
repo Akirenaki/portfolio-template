@@ -112,16 +112,23 @@ function Stage({ width, paused }) {
     });
     seen.observe(stage);
     const enter = (event) => {
-      if (event.pointerType === "mouse") hover = true;
+      if (event.pointerType === "mouse" && event.target.closest(".orbit-chip")) hover = true;
     };
-    const leave = () => (hover = false);
+    const leave = (event) => {
+      if (event.pointerType === "mouse" && !event.relatedTarget?.closest?.(".orbit-chip")) hover = false;
+    };
+    const resetHover = () => {
+      hover = false;
+    };
     stage.addEventListener("pointerover", enter);
-    stage.addEventListener("pointerleave", leave);
+    stage.addEventListener("pointerout", leave);
+    stage.addEventListener("pointerleave", resetHover);
     return () => {
       cancelAnimationFrame(frame);
       seen.disconnect();
       stage.removeEventListener("pointerover", enter);
-      stage.removeEventListener("pointerleave", leave);
+      stage.removeEventListener("pointerout", leave);
+      stage.removeEventListener("pointerleave", resetHover);
     };
   }, [motion, g.inner, g.outer, g.stretch, g.width, g.height]);
 

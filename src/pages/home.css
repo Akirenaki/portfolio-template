@@ -158,6 +158,7 @@ body:has(.home) header { background-color: var(--color-paper); }
 .entry-title { margin-top: 0.25rem; font-size: clamp(1.3rem, 2.2vw, 1.75rem); line-height: 1.2; overflow-wrap: break-word; }
 .entry-title a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
 .entry-meta { margin-top: 0.4rem; font-size: 0.875rem; color: var(--color-ink-soft); }
+.entry-summary { margin-top: 0.85rem; font-size: 0.9375rem; line-height: 1.6; color: var(--color-ink-soft); }
 .book-page .book-entry + .book-entry { border-top: 1px solid var(--color-blush); padding-top: 1.75rem; }
 
 .book[data-per-view] .book-pages {
@@ -206,7 +207,7 @@ body:has(.home) header { background-color: var(--color-paper); }
 .orbit-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem 1.5rem; margin-top: 1rem; font-size: 0.875rem; color: var(--color-ink-soft); }
 .orbit-legend li { display: flex; align-items: center; gap: 0.45rem; }
 .orbit-legend i { width: 0.85rem; height: 0.85rem; border: 2px solid var(--kind); border-radius: 50%; }
-.orbit-stage { position: relative; }
+.orbit-stage { position: relative; isolation: isolate; z-index: 0; }
 .orbit-stage line { stroke: var(--kind, #8a5cc4); }
 .orbit-stage svg { position: absolute; inset: 0; stroke-linecap: round; pointer-events: none; }
 .orbit-stage::after { content: ""; position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: var(--color-accent); box-shadow: 0 0 28px 14px rgb(216 87 156 / 0.3); pointer-events: none; }
