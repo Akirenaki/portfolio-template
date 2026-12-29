@@ -23,7 +23,7 @@ import { WritingBook } from "../components/home/WritingBook";
 import { useMotionMode } from "../components/showcase/hooks";
 import { Showcase } from "../components/showcase/Showcase";
 import { showcases } from "../data/showcases";
-import { onHome } from "../lib/homepage";
+import { onHome, byPriority } from "../lib/homepage";
 import { showcaseFor } from "../lib/showcase";
 import { buildMeta, profilePageJsonLd } from "../lib/seo";
 import "./home.css";
@@ -80,8 +80,12 @@ export function Home() {
                   heading text for search. The legal name is styled to look exactly as
                   it did when it was a separate paragraph above the heading. */}
               <h1 className="font-display text-5xl font-medium leading-[1.05] text-ink md:text-6xl">
-                <span className="block font-body text-sm font-normal leading-normal tracking-wide text-ink-soft">{profile.nameLegal}</span>
-                <span className="mt-1 block">{profile.namePreferred}</span>
+                <span className="block font-body text-sm font-normal leading-normal tracking-wide text-ink-soft">
+                  <InfoTooltip content="My legal name, as it appears on official records.">{profile.nameLegal}</InfoTooltip>
+                </span>
+                <span className="mt-1 block">
+                  <InfoTooltip content="My preferred name, which I use professionally and academically.">{profile.namePreferred}</InfoTooltip>
+                </span>
               </h1>
               {profile.pronouns && (
                 <p className="mt-1.5 font-body text-sm tracking-wide text-ink-soft">
@@ -228,11 +232,12 @@ export function Home() {
 
       <Section id="certifications" title="Certifications" band="light" more={{ to: "/about#certifications", label: "View all certifications" }}>
         <ul className="cert-gallery">
-          {onHome(certifications).map((cert) => {
+          {byPriority(onHome(certifications)).map((cert) => {
             const card = (
-              <figure data-tilt className="cert-card">
+              <figure data-tilt className="cert-card" data-priority={cert.priority || undefined}>
                 <PlaceholderImage src={cert.image} alt="" aspect="4/3" className="!object-contain" />
                 <figcaption>
+                  {cert.priority && <em className="cert-flag">★ Highlight</em>}
                   <strong>{cert.title}</strong>
                   <span>
                     {cert.issuer} · {cert.date}

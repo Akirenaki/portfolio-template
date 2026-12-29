@@ -22,7 +22,7 @@ body:has(.home) header { background-color: var(--color-paper); }
   min-height: calc(100svh - 4.8rem);
   scroll-margin-top: 4.8rem;
 }
-.hero-in { animation: hero-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.hero-in { animation: hero-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .hero-in-late { animation-delay: 0.15s; }
 @keyframes hero-in { from { opacity: 0; transform: translateY(14px); } }
 
@@ -283,9 +283,11 @@ span.orbit-chip { border-style: dashed; }
 @keyframes fill { from { width: 0; } }
 
 /* Certificate gallery. */
-.cert-gallery { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.cert-gallery { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
 .cert-card { position: relative; height: 100%; border: 1px solid var(--color-blush); background-color: var(--color-surface); padding: 0.875rem; }
 .cert-card img { background: #fff; }
+.cert-card[data-priority] { border: 2px solid var(--color-accent-deep); background-color: color-mix(in srgb, var(--color-blush) 35%, var(--color-surface)); }
+.cert-flag { font-style: normal; font-size: 0.75rem; font-weight: 700; color: var(--color-accent-deep); }
 .cert-card figcaption { display: flex; flex-direction: column; margin-top: 0.75rem; font-size: 0.875rem; color: var(--color-ink-soft); }
 .cert-card strong { color: var(--color-ink); }
 

@@ -82,6 +82,8 @@
     display: inline-flex;
   }
   .info-tooltip-content {
+    font-family: var(--font-body);
+    letter-spacing: normal;
     position: fixed;
     top: 0;
     left: 0;

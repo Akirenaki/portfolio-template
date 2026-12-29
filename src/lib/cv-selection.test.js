@@ -85,7 +85,8 @@ test("every award on the CV has CV wording, and every award and certification on
 
 test("awards and certifications are listed newest first, which is the order the CV prints", () => {
   const key = (item) => {
-    const [month, year] = item.date.split(" ");
+    // A year on its own (no month on the certificate) counts as that year's latest.
+    const [month, year] = item.date.includes(" ") ? item.date.split(" ") : ["Dec", item.date];
     return Number(year) * 12 + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Sept", "Oct", "Nov", "Dec"].indexOf(month);
   };
   for (const list of [awards, certifications]) {

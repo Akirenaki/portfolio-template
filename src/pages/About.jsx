@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { profile } from "../data/profile";
+import { byPriority } from "../lib/homepage";
 import { experience } from "../data/experience";
 import { awards, certifications, technicalStack } from "../data/awards";
 import { PlaceholderImage } from "../components/PlaceholderMedia";
@@ -24,8 +25,8 @@ const SECTIONS = [
 // itself, not just applied client-side after the fact.
 export function meta() {
   return buildMeta({
-    title: "About & Credentials",
-    description: `${profile.namePreferred} (${profile.nameLegal}): ${profile.roleSummary}. Education, experience, test scores and awards.`,
+    title: `About ${profile.nameLegal}`,
+    description: `${profile.nameLegal} (${profile.namePreferred}): ${profile.roleSummary}. Education, experience, test scores and awards.`,
     path: "/about",
     jsonLd: [profilePageJsonLd("/about")],
   });
@@ -135,23 +136,25 @@ export function About() {
             </div>
           </div>
 
-          {/* Certifications get a denser two-up grid rather than full-width
-              rows - there are seven of them, they're supporting evidence
-              rather than the main narrative, and the old layout gave each
-              one as much vertical space as a whole Experience entry. */}
+          {/* Certifications: a two-up grid with each certificate shown large enough to recognise. */}
           <h3 id="certifications" className="mt-8 text-sm font-medium uppercase tracking-wide text-ink-soft">Certifications</h3>
-          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-            {certifications.map((c) => {
+          <ul className="mt-3 grid gap-4 sm:grid-cols-2">
+            {byPriority(certifications).map((c) => {
               const card = (
-                <div className="flex items-center gap-3 border border-blush/70 bg-surface p-3 transition-colors hover:border-accent-deep">
+                <div
+                  className={`flex h-full flex-col gap-3 p-3 transition-colors ${
+                    c.priority ? "border-2 border-accent-deep bg-blush/30" : "border border-blush/70 bg-surface hover:border-accent-deep"
+                  }`}
+                >
                   {c.image && (
-                    <div className="h-14 w-14 shrink-0 overflow-hidden rounded-sm border border-blush/50">
-                      <PlaceholderImage src={c.image} alt={`${c.title} certificate`} aspect="1/1" className="w-full" />
+                    <div className="overflow-hidden rounded-sm border border-blush/50 bg-white">
+                      <PlaceholderImage src={c.image} alt={`${c.title} certificate`} aspect="3/2" className="!object-contain" />
                     </div>
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-ink">{c.title}</p>
-                    <p className="truncate text-xs text-ink-soft">
+                    {c.priority && <p className="text-xs font-bold text-accent-deep">★ Highlight</p>}
+                    <p className="text-sm font-medium text-ink">{c.title}</p>
+                    <p className="text-xs text-ink-soft">
                       {c.issuer} · {c.date}
                     </p>
                     {(c.credentialId || c.credentialUrl) && (

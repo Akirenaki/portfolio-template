@@ -9,6 +9,7 @@ import { extname } from "node:path";
 // First matching rule wins. Add new rules here rather than hardcoding
 // widths elsewhere - this is the one place display-size assumptions live.
 export const WIDTH_RULES = [
+  { test: (rel) => rel.startsWith("credentials/certification-"), width: 960 }, // shown up to ~480px CSS on Home and About
   { test: (rel) => rel.startsWith("credentials/"), width: 480 }, // ~160px CSS, 3x for retina
   { test: (rel) => rel.startsWith("projects/") && /-hero\.[^.]+$/.test(rel), width: 1536 }, // case-study hero, max-w-3xl container
   { test: (rel) => rel.startsWith("projects/"), width: 1280 }, // project cards

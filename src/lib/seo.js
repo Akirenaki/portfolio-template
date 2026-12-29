@@ -19,7 +19,7 @@ export const LEGAL_NAME = "Your Full Legal Name"; // TEMPLATE: set your own lega
 // Home title: both names in one <title>, because that is the strongest on-page
 // signal for a search on either name. 61 characters, so Google may clip the
 // closing bracket in the results page; the full title is still indexed.
-const HOME_TITLE = `${SITE_NAME} (${LEGAL_NAME})`;
+const HOME_TITLE = `${LEGAL_NAME} (${SITE_NAME})`;
 
 // Every page is prerendered to <path>/index.html, and GitHub Pages answers a
 // request for "/work" with a 301 to "/work/". Canonical, og:url and the
@@ -42,7 +42,7 @@ const SITE_JSON_LD = {
     {
       "@type": "Person",
       "@id": `${SITE_URL}#person`,
-      name: SITE_NAME,
+      name: LEGAL_NAME,
       // Every spelling of the name a searcher might use, so Google can tie them
       // to this one Person entity.
       alternateName: "Your Full Legal Name",
@@ -60,7 +60,7 @@ const SITE_JSON_LD = {
       "@type": "WebSite",
       "@id": `${SITE_URL}#website`,
       url: SITE_URL,
-      name: `${SITE_NAME}’ Portfolio Site`,
+      name: SITE_NAME,
       inLanguage: "en",
       publisher: { "@id": `${SITE_URL}#person` },
     },
@@ -124,7 +124,7 @@ export function articleJsonLd({ headline, description, path, inLanguage, wordCou
 //   jsonLd  - extra JSON-LD objects for this page only (e.g. breadcrumbs)
 export function buildMeta({ title, description, path = "/", noindex = false, jsonLd = [] }) {
   // Keep <title> under ~60 characters so it isn't cut off in results. The
-  // legal name stays in the Person schema (alternateName) and in the page body.
+  // legal name stays in the Person schema (name) and in the page body.
   const pageTitle = title ? `${title} · ${SITE_NAME}` : HOME_TITLE;
   const socialTitle = title ? `${title} — ${SITE_NAME}` : HOME_TITLE;
   const url = pageUrl(path);

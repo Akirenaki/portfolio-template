@@ -5,6 +5,9 @@ export const HOME_LIMIT = 3;
 // `featured` decides; an entry without the field follows its CV flag.
 export const onHome = (items) => items.filter((item) => item.featured ?? item.inCV);
 
+// Entries marked `priority` go first; otherwise the written order is kept.
+export const byPriority = (items) => [...items].sort((a, b) => Number(!!b.priority) - Number(!!a.priority));
+
 export function featuredWarnings(sections) {
   return Object.entries(sections)
     .filter(([, items]) => items.length > HOME_LIMIT)
